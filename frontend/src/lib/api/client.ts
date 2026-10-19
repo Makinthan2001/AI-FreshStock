@@ -1,0 +1,79 @@
+import { ApiError, ApiErrorResponse } from './types';
+
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/v1';
+
+export interface RequestOptions extends RequestInit {
+  params?: Record<string, string | number | boolean | undefined>;
+}
+
+export async function apiClient<T>(
+  endpoint: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const { params, headers, ...restOptions } = options;
+
+  let url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+
+  if (params) {
+    const searchParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined) {
+        searchParams.append(key, String(value));
+      }
+    });
+    const queryString = searchParams.toString();
+    if (queryString) {
+      url += (url.includes('?') ? '&' : '?') + queryString;
+    }
+  }
+
+  const defaultHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest', // CSRF protection header
+  };
+
+  const response = await fetch(url, {
+    ...restOptions,
+    headers: {
+      ...defaultHeaders,
+      ...(headers as Record<string, string>),
+    },
+    credentials: 'include', // Always send HttpOnly session cookies
+  });
+
+  if (!response.ok) {
+    let errorData: ApiErrorResponse;
+    try {
+      errorData = await response.json();
+    } catch {
+      errorData = {
+        statusCode: response.status,
+        error: response.statusText,
+        message: 'Network request failed',
+      };
+    }
+
+    if (response.status === 401 && typeof window !== 'undefined') {
+      // In client environment, redirect unauthenticated requests to login
+      if (!window.location.pathname.startsWith('/login')) {
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.href = '/login';
+      }
+    }
+
+    throw new ApiError(
+      response.status,
+      errorData.error || response.statusText,
+      errorData.message || 'An error occurred',
+      errorData.requestId,
+    );
+  }
+
+  // Handle 204 No Content
+  if (response.status === 204) {
+    return {} as T;
+  }
+
+  return response.json() as Promise<T>;
+}
