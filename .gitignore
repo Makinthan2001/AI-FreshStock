@@ -42,7 +42,6 @@ Thumbs.db
 coverage/
 *.lcov
 
-# Documentation
-docs/
+# Documentation (tracked)
 
 

@@ -4,6 +4,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { validate } from './config/env.validation.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { PrismaModule } from './lib/prisma/prisma.module.js';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { HealthModule } from './modules/health/health.module.js';
       },
     ]),
     HealthModule,
+    PrismaModule,
   ],
   providers: [
     {
