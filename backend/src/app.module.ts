@@ -1,10 +1,17 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { validate } from './config/env.validation.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { PrismaModule } from './lib/prisma/prisma.module.js';
+import { AuditModule } from './modules/audit/audit.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { UsersModule } from './modules/users/users.module.js';
+import { ThrottlerBehindProxyGuard } from './common/guards/throttler-behind-proxy.guard.js';
+import { CsrfGuard } from './common/guards/csrf.guard.js';
+import { AuthGuard } from './common/guards/auth.guard.js';
+import { RolesGuard } from './common/guards/roles.guard.js';
 
 @Module({
   imports: [
@@ -21,11 +28,30 @@ import { PrismaModule } from './lib/prisma/prisma.module.js';
     ]),
     HealthModule,
     PrismaModule,
+    AuditModule,
+    AuthModule,
+    UsersModule,
   ],
   providers: [
+    // 1. Rate limiting guard with proxy tracker support (ThrottlerBehindProxyGuard)
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: ThrottlerBehindProxyGuard,
+    },
+    // 2. Anti-CSRF guard on state-changing requests (CsrfGuard)
+    {
+      provide: APP_GUARD,
+      useClass: CsrfGuard,
+    },
+    // 3. Authentication guard (AuthGuard)
+    {
+      provide: APP_GUARD,
+      useClass: AuthGuard,
+    },
+    // 4. Role-based access control guard (RolesGuard - Deny-by-Default)
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
     },
   ],
 })

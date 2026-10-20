@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import { json, urlencoded } from 'express';
 import { AppModule } from './app.module.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
@@ -13,6 +14,9 @@ async function bootstrap() {
 
   // Security Headers via helmet
   app.use(helmet());
+
+  // Cookie parser for secure HttpOnly session tokens
+  app.use(cookieParser());
 
   // Payload limits (100kb max to prevent DoS)
   app.use(json({ limit: '100kb' }));

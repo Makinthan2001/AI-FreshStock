@@ -11,7 +11,7 @@ AI FreshStock follows a strict phase-by-phase development discipline. Each phase
 | **0** | Requirements & Architecture | Formalize requirements, architecture, ER diagrams, STRIDE threat model | **COMPLETED** |
 | **1** | Project Setup & Secure Foundation | Monorepo scaffolding, NestJS 12, Next.js 16, health checks, env validation | **COMPLETED** |
 | **2** | Database Schema & Infrastructure | Full relational Prisma schema (23 models), migrations, CHECK constraints, seed | **COMPLETED** |
-| **3** | Authentication & RBAC | Server-side HttpOnly cookie sessions, Argon2id, deny-by-default guards | Planned |
+| **3** | Authentication & RBAC | Server-side HttpOnly cookie sessions, Argon2id, deny-by-default guards | **COMPLETED** |
 | **4** | Frontend Foundation & Layouts | App shell, role-based navigation (Admin, Weigher, Cashier), shared UI | Planned |
 | **5** | Product, Category & Supplier Management | Master data CRUD, price change history with reasons, audit trails | Planned |
 | **6** | Purchasing, Batches & FEFO Stock | PO receiving, batch expiry tracking, FEFO consumption engine, reconciliation | Planned |
