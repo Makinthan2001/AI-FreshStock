@@ -5,13 +5,14 @@ const API_BASE_URL =
 
 export interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
+  skipAuthRedirect?: boolean;
 }
 
 export async function apiClient<T>(
   endpoint: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  const { params, headers, ...restOptions } = options;
+  const { params, headers, skipAuthRedirect, ...restOptions } = options;
 
   let url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
@@ -30,7 +31,7 @@ export async function apiClient<T>(
 
   const defaultHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
-    'X-Requested-With': 'XMLHttpRequest', // CSRF protection header
+    'X-Requested-With': 'XMLHttpRequest', // CSRF protection header required by backend CsrfGuard
   };
 
   const response = await fetch(url, {
@@ -54,11 +55,13 @@ export async function apiClient<T>(
       };
     }
 
-    if (response.status === 401 && typeof window !== 'undefined') {
-      // In client environment, redirect unauthenticated requests to login
-      if (!window.location.pathname.startsWith('/login')) {
+    if (!skipAuthRedirect && typeof window !== 'undefined') {
+      if (response.status === 401 && !window.location.pathname.startsWith('/login')) {
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.href = '/login';
+      } else if (response.status === 403 && !window.location.pathname.startsWith('/access-denied')) {
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.href = '/access-denied';
       }
     }
 

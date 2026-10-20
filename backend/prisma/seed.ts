@@ -38,9 +38,10 @@ async function main() {
   const adminUser = await prisma.user.upsert({
     where: { username: 'admin' },
     update: {
+      passwordHash: adminPasswordHash,
       role: Role.ADMIN,
       isActive: true,
-      mustChangePassword: true,
+      mustChangePassword: false,
     },
     create: {
       username: 'admin',
@@ -48,11 +49,61 @@ async function main() {
       role: Role.ADMIN,
       fullName: 'System Administrator',
       isActive: true,
-      mustChangePassword: true,
+      mustChangePassword: false,
     },
   });
 
-  console.log(`✅ Admin user verified: ${adminUser.username} (ID: ${adminUser.id})`);
+  const weigherPasswordHash = await argon2.hash('Weigher@FreshStock2026!', {
+    type: argon2.argon2id,
+    memoryCost: 65536,
+    timeCost: 3,
+    parallelism: 4,
+  });
+
+  const weigherUser = await prisma.user.upsert({
+    where: { username: 'weigher1' },
+    update: {
+      passwordHash: weigherPasswordHash,
+      role: Role.WEIGHER,
+      isActive: true,
+      mustChangePassword: false,
+    },
+    create: {
+      username: 'weigher1',
+      passwordHash: weigherPasswordHash,
+      role: Role.WEIGHER,
+      fullName: 'Kamal Perera (Weigher)',
+      isActive: true,
+      mustChangePassword: false,
+    },
+  });
+
+  const cashierPasswordHash = await argon2.hash('Cashier@FreshStock2026!', {
+    type: argon2.argon2id,
+    memoryCost: 65536,
+    timeCost: 3,
+    parallelism: 4,
+  });
+
+  const cashierUser = await prisma.user.upsert({
+    where: { username: 'cashier1' },
+    update: {
+      passwordHash: cashierPasswordHash,
+      role: Role.CASHIER,
+      isActive: true,
+      mustChangePassword: false,
+    },
+    create: {
+      username: 'cashier1',
+      passwordHash: cashierPasswordHash,
+      role: Role.CASHIER,
+      fullName: 'Nimali Silva (Cashier)',
+      isActive: true,
+      mustChangePassword: false,
+    },
+  });
+
+  console.log(`✅ Verified role users: ${adminUser.username} (ADMIN), ${weigherUser.username} (WEIGHER), ${cashierUser.username} (CASHIER)`);
 
   // 2. Initial Categories
   const categoriesData = [

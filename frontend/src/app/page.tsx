@@ -1,13 +1,18 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { apiClient } from '@/lib/api/client';
 import { HealthResponse } from '@/lib/api/types';
+import { useAuth } from '@/lib/auth/auth-context';
+import { getDefaultHomeRouteForRole } from '@/lib/navigation';
+import { ArrowRight, LogIn, LayoutDashboard, Scale, CreditCard, ShieldCheck } from 'lucide-react';
 
 export default function Home() {
   const [backendHealth, setBackendHealth] = useState<HealthResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
 
   useEffect(() => {
     async function checkHealth() {
@@ -23,145 +28,212 @@ export default function Home() {
     checkHealth();
   }, []);
 
+  const homeRoute = user ? getDefaultHomeRouteForRole(user.role) : '/login';
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-950 via-slate-900 to-black text-white flex flex-col justify-between p-6 sm:p-12 font-sans selection:bg-emerald-500 selection:text-black">
+    <div className="min-h-screen bg-[#FBF2ED] text-[#22262A] flex flex-col justify-between p-6 sm:p-12 font-sans selection:bg-[#FFE2C3] selection:text-[#22262A]">
       {/* Header */}
-      <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-emerald-900/40 pb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-xl shadow-lg shadow-emerald-950">
+      <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#E8D4C6] pb-6">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-[#CDD5C6] border border-[#B7BCBF] flex items-center justify-center text-2xl shadow-sm">
             🌱
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+            <h1 className="text-2xl font-extrabold tracking-tight text-[#22262A] flex items-center gap-2.5">
               AI FreshStock
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-mono font-medium">
-                v1.0.0 (Foundation)
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#FFE2C3] border border-[#E8D4C6] text-[#4A3B2C] font-mono font-semibold">
+                v1.0.0
               </span>
             </h1>
-            <p className="text-xs text-emerald-400/80">
-              Smart Inventory & Profit Optimisation for Fresh Vegetable Retailers
+            <p className="text-xs text-[#636D74] font-medium">
+              Smart Inventory, Weighing & POS Optimisation for Fresh Produce Retail
             </p>
           </div>
         </div>
 
-        {/* Backend Status indicator */}
-        <div className="flex items-center gap-3 bg-slate-900/80 border border-slate-800 rounded-lg px-3.5 py-1.5 text-xs">
-          <span className="text-slate-400">Backend API:</span>
-          {loading ? (
-            <span className="inline-flex items-center gap-1.5 text-amber-400">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-              Checking...
-            </span>
-          ) : backendHealth?.status === 'ok' ? (
-            <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400"></span>
-              Connected (:4000/v1)
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-rose-400 font-medium">
-              <span className="w-2 h-2 rounded-full bg-rose-400"></span>
-              Offline ({error || 'Port 4000'})
-            </span>
+        {/* Right Header: Backend Status & Direct Sign In Button */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5 bg-white border border-[#E8D4C6] rounded-xl px-3.5 py-2 text-xs shadow-xs">
+            <span className="text-[#636D74] font-medium">Backend API:</span>
+            {loading ? (
+              <span className="inline-flex items-center gap-1.5 text-amber-700 font-semibold">
+                <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+                Checking...
+              </span>
+            ) : backendHealth?.status === 'ok' ? (
+              <span className="inline-flex items-center gap-1.5 text-[#2B382D] font-bold">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#CDD5C6] border border-[#2B382D]"></span>
+                Connected (:4000/v1)
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-rose-700 font-semibold">
+                <span className="w-2 h-2 rounded-full bg-rose-500"></span>
+                Offline ({error || 'Port 4000'})
+              </span>
+            )}
+          </div>
+
+          {!isAuthLoading && (
+            <Link
+              href={homeRoute}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2B382D] hover:bg-[#3B4A3D] text-[#FBF2ED] font-bold text-xs sm:text-sm transition-all shadow-sm hover:shadow-md"
+            >
+              {isAuthenticated && user ? (
+                <>
+                  <span>Open {user.role} Workspace</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4 text-[#FFE2C3]" />
+                  <span>Sign In / Login</span>
+                </>
+              )}
+            </Link>
           )}
         </div>
       </header>
 
       {/* Main Content */}
       <main className="max-w-5xl mx-auto my-12 w-full flex flex-col gap-10">
-        <div className="text-center sm:text-left space-y-3">
-          <div className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
+        <div className="text-center sm:text-left space-y-4">
+          <div className="inline-block px-3.5 py-1 rounded-full text-xs font-bold bg-[#CDD5C6]/60 border border-[#B7BCBF] text-[#2B382D]">
             Enterprise Fresh Produce Automation
           </div>
-          <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+          <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#22262A] leading-tight">
             Zero Waste. Maximum Profit. <br />
-            <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#2B382D] via-[#4A5D4D] to-[#8C6D4F] bg-clip-text text-transparent">
               Precision Supermarket Operations.
             </span>
           </h2>
-          <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+          <p className="text-base text-[#636D74] max-w-2xl leading-relaxed font-normal">
             AI FreshStock combines server-authoritative QR weighing labels, FEFO batch tracking,
             day-ahead ML forecasting, and deterministic replenishment simulations to eliminate spoilage and stockouts.
           </p>
+
+          <div className="pt-2 flex items-center gap-3">
+            <Link
+              href={homeRoute}
+              className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#FFE2C3] hover:bg-[#FCD4AC] text-[#22262A] font-extrabold text-sm border border-[#E8D4C6] transition-all shadow-sm hover:shadow"
+            >
+              <LogIn className="w-4 h-4" />
+              <span>{isAuthenticated ? 'Go to Active Workspace' : 'Sign in to Terminal'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         </div>
 
         {/* Roles Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Admin Role */}
-          <div className="group relative rounded-2xl bg-slate-900/60 border border-slate-800 p-6 hover:border-emerald-500/50 transition-all duration-300 hover:shadow-xl hover:shadow-emerald-950/40">
-            <div className="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-xl mb-4 text-purple-400 group-hover:scale-105 transition-transform">
-              📊
+          <div className="group relative rounded-2xl bg-white border border-[#E8D4C6] p-6 hover:border-[#B7BCBF] transition-all duration-200 hover:shadow-lg flex flex-col justify-between">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-[#FFE2C3] border border-[#E8D4C6] flex items-center justify-center text-xl mb-4 text-[#4A3B2C] group-hover:scale-105 transition-transform">
+                <LayoutDashboard className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-[#22262A] mb-1">Admin Command</h3>
+              <p className="text-xs text-[#636D74] mb-4 leading-relaxed">
+                Full financial oversight, inventory batches, FEFO audits, pricing controls, ML demand forecasts, and profit simulations.
+              </p>
             </div>
-            <h3 className="text-lg font-bold text-white mb-1">Admin Command</h3>
-            <p className="text-xs text-slate-400 mb-4 leading-relaxed">
-              Full financial oversight, inventory batches, FEFO audits, pricing controls, ML demand forecasts, and profit simulations.
-            </p>
-            <div className="text-xs text-purple-400 font-mono bg-purple-950/40 border border-purple-800/40 rounded px-2.5 py-1 inline-block">
-              Role: ADMIN
+            <div className="pt-4 border-t border-[#E8D4C6] flex items-center justify-between">
+              <span className="text-xs text-[#22262A] font-mono font-semibold bg-[#FFE2C3]/60 border border-[#E8D4C6] rounded-lg px-2.5 py-1 inline-block">
+                Role: ADMIN
+              </span>
+              <Link
+                href="/login"
+                className="text-xs font-bold text-[#2B382D] hover:underline inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform"
+              >
+                Enter Portal <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           </div>
 
           {/* Weigher Role */}
-          <div className="group relative rounded-2xl bg-slate-900/60 border border-slate-800 p-6 hover:border-emerald-500/50 transition-all duration-300 hover:shadow-xl hover:shadow-emerald-950/40">
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-xl mb-4 text-emerald-400 group-hover:scale-105 transition-transform">
-              ⚖️
+          <div className="group relative rounded-2xl bg-white border border-[#E8D4C6] p-6 hover:border-[#B7BCBF] transition-all duration-200 hover:shadow-lg flex flex-col justify-between">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-[#CDD5C6] border border-[#B7BCBF] flex items-center justify-center text-xl mb-4 text-[#2B382D] group-hover:scale-105 transition-transform">
+                <Scale className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-[#22262A] mb-1">Weighing Station</h3>
+              <p className="text-xs text-[#636D74] mb-4 leading-relaxed">
+                Product lookup, precision weight input, server-authoritative pricing snapshot, and high-entropy QR label generation.
+              </p>
             </div>
-            <h3 className="text-lg font-bold text-white mb-1">Weighing Station</h3>
-            <p className="text-xs text-slate-400 mb-4 leading-relaxed">
-              Product lookup, precision weight input, server-authoritative pricing snapshot, and high-entropy QR label generation.
-            </p>
-            <div className="text-xs text-emerald-400 font-mono bg-emerald-950/40 border border-emerald-800/40 rounded px-2.5 py-1 inline-block">
-              Role: WEIGHER
+            <div className="pt-4 border-t border-[#E8D4C6] flex items-center justify-between">
+              <span className="text-xs text-[#2B382D] font-mono font-semibold bg-[#CDD5C6]/60 border border-[#B7BCBF] rounded-lg px-2.5 py-1 inline-block">
+                Role: WEIGHER
+              </span>
+              <Link
+                href="/login"
+                className="text-xs font-bold text-[#2B382D] hover:underline inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform"
+              >
+                Open Terminal <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           </div>
 
           {/* Cashier Role */}
-          <div className="group relative rounded-2xl bg-slate-900/60 border border-slate-800 p-6 hover:border-emerald-500/50 transition-all duration-300 hover:shadow-xl hover:shadow-emerald-950/40">
-            <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-xl mb-4 text-cyan-400 group-hover:scale-105 transition-transform">
-              💳
+          <div className="group relative rounded-2xl bg-white border border-[#E8D4C6] p-6 hover:border-[#B7BCBF] transition-all duration-200 hover:shadow-lg flex flex-col justify-between">
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-[#E8D4C6] border border-[#B7BCBF] flex items-center justify-center text-xl mb-4 text-[#22262A] group-hover:scale-105 transition-transform">
+                <CreditCard className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-[#22262A] mb-1">Cashier POS</h3>
+              <p className="text-xs text-[#636D74] mb-4 leading-relaxed">
+                Camera QR scanning or manual fallback, atomic cart claim, idempotent payments, and transactional FEFO batch deduction.
+              </p>
             </div>
-            <h3 className="text-lg font-bold text-white mb-1">Cashier POS</h3>
-            <p className="text-xs text-slate-400 mb-4 leading-relaxed">
-              Camera QR scanning or manual fallback, atomic cart claim, idempotent payments, and transactional FEFO batch deduction.
-            </p>
-            <div className="text-xs text-cyan-400 font-mono bg-cyan-950/40 border border-cyan-800/40 rounded px-2.5 py-1 inline-block">
-              Role: CASHIER
+            <div className="pt-4 border-t border-[#E8D4C6] flex items-center justify-between">
+              <span className="text-xs text-[#22262A] font-mono font-semibold bg-[#E8D4C6]/60 border border-[#B7BCBF] rounded-lg px-2.5 py-1 inline-block">
+                Role: CASHIER
+              </span>
+              <Link
+                href="/login"
+                className="text-xs font-bold text-[#2B382D] hover:underline inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform"
+              >
+                Launch Register <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           </div>
         </div>
 
         {/* System Architecture Pillars */}
-        <div className="rounded-2xl bg-slate-900/40 border border-slate-800/80 p-6">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4">
-            System Architectural Guarantees
-          </h4>
+        <div className="rounded-2xl bg-white border border-[#E8D4C6] p-6 shadow-xs">
+          <div className="flex items-center gap-2 mb-4">
+            <ShieldCheck className="w-4 h-4 text-[#2B382D]" />
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#636D74]">
+              System Architectural Guarantees
+            </h4>
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
             <div className="space-y-1">
-              <span className="text-emerald-400 font-semibold block">Server Authority</span>
-              <p className="text-slate-400">QR labels carry opaque UUIDs only; zero client price trust.</p>
+              <span className="text-[#2B382D] font-bold block">Server Authority</span>
+              <p className="text-[#636D74]">QR labels carry opaque UUIDs only; zero client price trust.</p>
             </div>
             <div className="space-y-1">
-              <span className="text-emerald-400 font-semibold block">FEFO Consumption</span>
-              <p className="text-slate-400">Strict batch FIFO fallback; expired lots are never sold.</p>
+              <span className="text-[#2B382D] font-bold block">FEFO Consumption</span>
+              <p className="text-[#636D74]">Strict batch FIFO fallback; expired lots are never sold.</p>
             </div>
             <div className="space-y-1">
-              <span className="text-emerald-400 font-semibold block">Race-Free POS</span>
-              <p className="text-slate-400">Row-level locking with atomic conditional status transitions.</p>
+              <span className="text-[#2B382D] font-bold block">Race-Free POS</span>
+              <p className="text-[#636D74]">Row-level locking with atomic conditional status transitions.</p>
             </div>
             <div className="space-y-1">
-              <span className="text-emerald-400 font-semibold block">No Data Leakage</span>
-              <p className="text-slate-400">Chronological ML splits, pure deterministic simulations.</p>
+              <span className="text-[#2B382D] font-bold block">No Data Leakage</span>
+              <p className="text-[#636D74]">Chronological ML splits, pure deterministic simulations.</p>
             </div>
           </div>
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-800 pt-6 text-xs text-slate-500">
+      <footer className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#E8D4C6] pt-6 text-xs text-[#636D74]">
         <div>
           AI FreshStock System • NestJS 12.x • Next.js 16.4.x • Prisma 7.x • PostgreSQL 16+
         </div>
-        <div className="font-mono text-emerald-400/70">
-          Strict Deny-by-Default RBAC • No Secrets Committed
+        <div className="font-mono text-[#2B382D] font-semibold">
+          Strict Deny-by-Default RBAC • Palette: #FFE2C3 • #E8D4C6 • #B7BCBF • #FBF2ED • #CDD5C6
         </div>
       </footer>
     </div>
