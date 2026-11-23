@@ -11,6 +11,9 @@ import { UsersModule } from './modules/users/users.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
+import { PurchasesModule } from './modules/purchases/purchases.module.js';
+import { InventoryModule } from './modules/inventory/inventory.module.js';
+import { WeighingModule } from './modules/weighing/weighing.module.js';
 import { ThrottlerBehindProxyGuard } from './common/guards/throttler-behind-proxy.guard.js';
 import { CsrfGuard } from './common/guards/csrf.guard.js';
 import { AuthGuard } from './common/guards/auth.guard.js';
@@ -37,6 +40,9 @@ import { RolesGuard } from './common/guards/roles.guard.js';
     CategoriesModule,
     SuppliersModule,
     ProductsModule,
+    PurchasesModule,
+    InventoryModule,
+    WeighingModule,
   ],
   providers: [
     // 1. Rate limiting guard with proxy tracker support (ThrottlerBehindProxyGuard)

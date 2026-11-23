@@ -136,3 +136,212 @@ export interface Product {
   priceHistories?: PriceHistory[];
 }
 
+export type PurchaseOrderStatus =
+  | 'DRAFT'
+  | 'ORDERED'
+  | 'PARTIALLY_RECEIVED'
+  | 'RECEIVED'
+  | 'CANCELLED';
+
+export interface PurchaseOrderItem {
+  id: string;
+  purchaseOrderId: string;
+  productId: string;
+  orderedQtyKg: string | number;
+  receivedQtyKg: string | number;
+  unitCost: string | number;
+  lineTotal: string | number;
+  product?: {
+    id: string;
+    name: string;
+    sku: string;
+    shelfLifeDays: number;
+  };
+  inventoryBatches?: InventoryBatchItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PurchaseOrder {
+  id: string;
+  poNumber: string;
+  supplierId: string;
+  supplier: {
+    id: string;
+    name: string;
+    code: string;
+  };
+  status: PurchaseOrderStatus;
+  totalCost: string | number;
+  notes: string | null;
+  createdById: string;
+  createdBy?: {
+    id: string;
+    username: string;
+    fullName: string | null;
+    role?: Role;
+  };
+  orderedAt: string | null;
+  expectedAt: string | null;
+  receivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items: PurchaseOrderItem[];
+}
+
+export interface CreatePurchaseOrderItemInput {
+  productId: string;
+  orderedQtyKg: number;
+  unitCost: number;
+}
+
+export interface CreatePurchaseOrderInput {
+  supplierId: string;
+  notes?: string;
+  expectedAt?: string;
+  items: CreatePurchaseOrderItemInput[];
+}
+
+export interface ReceiveDeliveryItemInput {
+  purchaseOrderItemId: string;
+  receivedQtyKg: number;
+  unitCost?: number;
+  expiryDate?: string;
+  batchNumber?: string;
+}
+
+export interface ReceiveDeliveryInput {
+  receiveKey?: string;
+  notes?: string;
+  items: ReceiveDeliveryItemInput[];
+}
+
+export interface StockOnHandItem {
+  productId: string;
+  productName: string;
+  sku: string;
+  categoryName: string;
+  categoryId: string;
+  sellingPrice: string | number;
+  purchaseCost: string | number;
+  shelfLifeDays: number;
+  safetyStockKg: string | number;
+  minStockKg: string | number;
+  usableStockKg: string | number;
+  expiredStockKg: string | number;
+  totalStockKg: string | number;
+  activeBatchesCount: number;
+  expiringSoonBatchesCount: number;
+  stockStatus: 'OUT_OF_STOCK' | 'LOW_STOCK' | 'EXPIRING_SOON' | 'OPTIMAL';
+  isLowStock: boolean;
+}
+
+export interface InventoryBatchItem {
+  id: string;
+  batchNumber: string;
+  productId: string;
+  purchaseOrderItemId?: string | null;
+  receivedQtyKg: string | number;
+  remainingQtyKg: string | number;
+  unitCost: string | number;
+  receivedAt: string;
+  expiryDate: string;
+  batchStatus?: 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED' | 'DEPLETED';
+  hoursUntilExpiry?: number;
+  daysUntilExpiry?: number;
+  product?: {
+    id: string;
+    name: string;
+    sku: string;
+    shelfLifeDays: number;
+  };
+  purchaseOrderItem?: {
+    id: string;
+    purchaseOrderId: string;
+    orderedQtyKg: string | number;
+    receivedQtyKg: string | number;
+    purchaseOrder?: {
+      id: string;
+      poNumber: string;
+      supplier?: {
+        name: string;
+      };
+    };
+  };
+}
+
+export interface StockAdjustmentInput {
+  productId: string;
+  batchId?: string;
+  quantityKg: number;
+  reason: string;
+  notes?: string;
+}
+
+export interface FefoPreviewInput {
+  productId: string;
+  quantityKg: number;
+}
+
+export interface FefoAllocation {
+  batchId: string;
+  batchNumber: string;
+  allocatedQtyKg: string | number;
+  unitCost: string | number;
+  expiryDate: string;
+}
+
+export interface FefoPreviewResult {
+  allocations: FefoAllocation[];
+  totalAllocatedKg: string | number;
+  totalCost: string | number;
+  averageUnitCost: string | number;
+}
+
+export interface StockReconciliationDetail {
+  productId: string;
+  productName: string;
+  sku: string;
+  batchStockKg: string | number;
+  movementStockKg: string | number;
+  discrepancyKg: string | number;
+  status: 'MATCH' | 'MISMATCH';
+}
+
+export interface StockReconciliationResult {
+  summary: {
+    totalProducts: number;
+    matchedCount: number;
+    mismatchCount: number;
+    overallStatus: 'HEALTHY' | 'DISCREPANCY_DETECTED';
+  };
+  details: StockReconciliationDetail[];
+}
+
+export interface InventoryMovementItem {
+  id: string;
+  productId: string;
+  batchId?: string | null;
+  movementType: 'RECEIPT' | 'SALE' | 'WASTAGE' | 'ADJUSTMENT' | 'REFUND_RETURN';
+  quantityKg: string | number;
+  unitCost?: string | number | null;
+  totalCost?: string | number | null;
+  referenceId?: string | null;
+  notes?: string | null;
+  createdById?: string | null;
+  createdAt: string;
+  product?: {
+    name: string;
+    sku: string;
+  };
+  batch?: {
+    batchNumber: string;
+    expiryDate: string;
+  };
+  createdBy?: {
+    fullName: string | null;
+    username: string;
+  };
+}
+
+

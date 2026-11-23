@@ -13,8 +13,8 @@ AI FreshStock follows a strict phase-by-phase development discipline. Each phase
 | **2** | Database Schema & Infrastructure | Full relational Prisma schema (23 models), migrations, CHECK constraints, seed | **COMPLETED** |
 | **3** | Authentication & RBAC | Server-side HttpOnly cookie sessions, Argon2id, deny-by-default guards | **COMPLETED** |
 | **4** | Frontend Foundation & Layouts | App shell, role-based navigation (Admin, Weigher, Cashier), shared UI | **COMPLETED** |
-| **5** | Product, Category & Supplier Management | Master data CRUD, price change history with reasons, audit trails | Planned |
-| **6** | Purchasing, Batches & FEFO Stock | PO receiving, batch expiry tracking, FEFO consumption engine, reconciliation | Planned |
+| **5** | Product, Category & Supplier Management | Master data CRUD, price change history with reasons, audit trails | **COMPLETED** |
+| **6** | Purchasing, Batches & FEFO Stock | PO receiving, batch expiry tracking, FEFO consumption engine, reconciliation | **COMPLETED** |
 | **7** | Weighing Station & QR Labels | Server-authoritative weighing, printable QR labels, reprint/void rules | Planned |
 | **8** | Cashier POS & Atomic Checkout | Scanning cart, idempotent payments, atomic FEFO deduction transaction | Planned |
 | **9** | Wastage, Expiry, Alerts & Reports | Spoilage tracking, automated expiry notifications, safe CSV exports | Planned |
