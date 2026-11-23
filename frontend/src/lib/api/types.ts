@@ -399,5 +399,93 @@ export interface WeigherActivitySummary {
   expiredCount: number;
 }
 
+export type SaleStatus = 'OPEN' | 'COMPLETED' | 'CANCELLED';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED';
+export type PaymentMethod = 'CASH' | 'SIMULATED';
+
+export interface SaleItem {
+  id: string;
+  saleId: string;
+  labelId: string;
+  productId: string;
+  weightKg: string | number;
+  unitPrice: string | number;
+  lineAmount: string | number;
+  createdAt: string;
+  product?: {
+    id: string;
+    name: string;
+    sku: string;
+    sellingPrice?: string | number;
+    category?: {
+      name: string;
+    };
+  };
+  label?: WeighingLabel;
+}
+
+export interface Payment {
+  id: string;
+  saleId: string;
+  amount: string | number;
+  paymentMethod: PaymentMethod;
+  status: PaymentStatus;
+  idempotencyKey?: string | null;
+  referenceNumber?: string | null;
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Sale {
+  id: string;
+  saleNumber?: string | null;
+  status: SaleStatus;
+  subtotalAmount: string | number;
+  taxAmount: string | number;
+  discountAmount: string | number;
+  totalAmount: string | number;
+  cashierId: string;
+  openedAt: string;
+  completedAt?: string | null;
+  cancelledAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items: SaleItem[];
+  payments?: Payment[];
+  cashier?: {
+    id: string;
+    username: string;
+    fullName: string | null;
+    role?: Role;
+  };
+}
+
+export interface CompletePaymentInput {
+  paymentMethod: PaymentMethod;
+  amount: number;
+  idempotencyKey: string;
+  referenceNumber?: string;
+  notes?: string;
+}
+
+export interface ShiftSummary {
+  shiftDate: string;
+  cashier?: {
+    id: string;
+    username: string;
+    fullName: string | null;
+    role?: Role;
+  } | null;
+  totalSalesCount: number;
+  totalSalesAmount: string | number;
+  totalCashAmount: string | number;
+  totalSimulatedCardAmount: string | number;
+  totalItemsSold: number;
+  totalWeightSoldKg: string | number;
+  cancelledSalesCount: number;
+}
+
+
 
 
