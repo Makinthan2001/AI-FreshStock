@@ -1,0 +1,34 @@
+date,event_name,event_type,demand_effect_assumption
+2025-01-13,Poya Day (approximate full-moon date),poya_day,Simulated assumption (not official data): +5% demand for all vegetables
+2025-01-14,Thai Pongal,cultural_festival,"Simulated assumption (not official data): +8% demand for all vegetables; extra Pumpkin +20%, Brinjal +10%"
+2025-02-04,Independence Day,public_holiday,Simulated assumption (not official data): +5% demand for all vegetables
+2025-02-12,Poya Day (approximate full-moon date),poya_day,Simulated assumption (not official data): +5% demand for all vegetables
+2025-03-13,Poya Day (approximate full-moon date),poya_day,Simulated assumption (not official data): +5% demand for all vegetables
+2025-03-29,Pre-Eid shopping period,special_demand_period,"Simulated assumption (not official data): +6% demand for all vegetables; extra Red onion +10%, Green chilli +10%"
+2025-03-30,Pre-Eid shopping period,special_demand_period,"Simulated assumption (not official data): +8% demand for all vegetables; extra Red onion +10%, Green chilli +10%"
+2025-03-31,Eid ul-Fitr (approximate),religious_festival,"Simulated assumption (not official data): +10% demand for all vegetables; extra Red onion +15%, Potato +10%, Green chilli +15%"
+2025-04-08,Avurudu shopping period,special_demand_period,"Simulated assumption (not official data): +10% demand for all vegetables; extra Pumpkin +10%, Brinjal +10%"
+2025-04-09,Avurudu shopping period,special_demand_period,"Simulated assumption (not official data): +15% demand for all vegetables; extra Pumpkin +10%, Brinjal +10%"
+2025-04-10,Avurudu shopping period,special_demand_period,"Simulated assumption (not official data): +20% demand for all vegetables; extra Pumpkin +10%, Brinjal +10%"
+2025-04-11,Avurudu shopping period,special_demand_period,"Simulated assumption (not official data): +25% demand for all vegetables; extra Pumpkin +10%, Brinjal +10%"
+2025-04-12,Avurudu shopping period (also Poya),special_demand_period,"Simulated assumption (not official data): +25% demand for all vegetables; extra Pumpkin +10%, Brinjal +10%"
+2025-04-13,Sinhala & Tamil New Year's Eve,public_holiday,Simulated assumption (not official data): -30% demand for all vegetables
+2025-04-14,Sinhala & Tamil New Year's Day,public_holiday,Simulated assumption (not official data): -40% demand for all vegetables
+2025-05-11,Vesak shopping period,special_demand_period,"Simulated assumption (not official data): +10% demand for all vegetables; extra Potato +10%, Red onion +10%, Carrot +10%"
+2025-05-12,Vesak Poya (approximate),religious_festival,"Simulated assumption (not official data): +15% demand for all vegetables; extra Potato +10%, Red onion +10%, Carrot +10%"
+2025-05-13,Day after Vesak,public_holiday,Simulated assumption (not official data): +5% demand for all vegetables
+2025-06-10,Poya Day (approximate full-moon date),poya_day,Simulated assumption (not official data): +5% demand for all vegetables
+2025-07-10,Poya Day (approximate full-moon date),poya_day,Simulated assumption (not official data): +5% demand for all vegetables
+2025-08-08,Poya Day (approximate full-moon date),poya_day,Simulated assumption (not official data): +5% demand for all vegetables
+2025-09-07,Poya Day (approximate full-moon date),poya_day,Simulated assumption (not official data): +5% demand for all vegetables
+2025-10-06,Poya Day (approximate full-moon date),poya_day,Simulated assumption (not official data): +5% demand for all vegetables
+2025-10-20,Deepavali (approximate),cultural_festival,"Simulated assumption (not official data): +8% demand for all vegetables; extra Green chilli +10%, Pumpkin +10%"
+2025-11-05,Poya Day (approximate full-moon date),poya_day,Simulated assumption (not official data): +5% demand for all vegetables
+2025-12-04,Poya Day (approximate full-moon date),poya_day,Simulated assumption (not official data): +5% demand for all vegetables
+2025-12-20,Christmas shopping period,special_demand_period,"Simulated assumption (not official data): +8% demand for all vegetables; extra Carrot +15%, Cabbage +15%, Leeks +15%, Capsicum +15%, Beans +15%, Cauliflower +15%"
+2025-12-21,Christmas shopping period,special_demand_period,"Simulated assumption (not official data): +10% demand for all vegetables; extra Carrot +15%, Cabbage +15%, Leeks +15%, Capsicum +15%, Beans +15%, Cauliflower +15%"
+2025-12-22,Christmas shopping period,special_demand_period,"Simulated assumption (not official data): +12% demand for all vegetables; extra Carrot +15%, Cabbage +15%, Leeks +15%, Capsicum +15%, Beans +15%, Cauliflower +15%"
+2025-12-23,Christmas shopping period,special_demand_period,"Simulated assumption (not official data): +15% demand for all vegetables; extra Carrot +15%, Cabbage +15%, Leeks +15%, Capsicum +15%, Beans +15%, Cauliflower +15%"
+2025-12-24,Christmas Eve,special_demand_period,"Simulated assumption (not official data): +25% demand for all vegetables; extra Carrot +15%, Cabbage +15%, Leeks +15%, Capsicum +15%, Beans +15%, Cauliflower +15%"
+2025-12-25,Christmas Day,public_holiday,"Simulated assumption (not official data): +15% demand for all vegetables; extra Carrot +15%, Cabbage +15%, Leeks +15%, Capsicum +15%, Beans +15%, Cauliflower +15%"
+2025-12-31,New Year's Eve,special_demand_period,Simulated assumption (not official data): +10% demand for all vegetables
