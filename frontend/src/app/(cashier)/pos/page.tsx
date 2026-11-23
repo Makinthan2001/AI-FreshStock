@@ -30,6 +30,7 @@ import { Sale, SaleItem } from '@/lib/api/types';
 import { ReceiptModal } from '@/components/pos/receipt-modal';
 import { CashPaymentModal } from '@/components/pos/cash-payment-modal';
 import { SimulatedCardModal } from '@/components/pos/simulated-card-modal';
+import { CameraScannerModal } from '@/components/pos/camera-scanner-modal';
 
 export default function PosCheckoutPage() {
   const [sale, setSale] = useState<Sale | null>(null);
@@ -45,6 +46,7 @@ export default function PosCheckoutPage() {
   // Modals state
   const [showCashModal, setShowCashModal] = useState(false);
   const [showCardModal, setShowCardModal] = useState(false);
+  const [showCameraModal, setShowCameraModal] = useState(false);
   const [completedSale, setCompletedSale] = useState<Sale | null>(null);
   const [cashTendered, setCashTendered] = useState<number | undefined>(undefined);
   const [changeAmount, setChangeAmount] = useState<number | undefined>(undefined);
@@ -76,7 +78,10 @@ export default function PosCheckoutPage() {
   // Handle Scanning or Code Entry
   const handleScanSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const code = scanCode.trim();
+    const code = scanCode
+      .trim()
+      .replace(/\.png$/i, '')
+      .replace(/-full-label$/i, '');
     if (!code || !sale) return;
 
     try {
@@ -90,6 +95,31 @@ export default function PosCheckoutPage() {
       setSuccessMsg(`Added label ${code} to checkout`);
     } catch (err: any) {
       setError(err?.message || `Failed to add label "${code}" to checkout`);
+    } finally {
+      setScanning(false);
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
+  };
+
+  // Handle Scan from Camera or Uploaded QR image
+  const handleCameraScan = async (scannedCode: string) => {
+    setShowCameraModal(false);
+    const cleanScanned = scannedCode
+      .trim()
+      .replace(/\.png$/i, '')
+      .replace(/-full-label$/i, '');
+    setScanCode(cleanScanned);
+    if (!sale) return;
+
+    try {
+      setScanning(true);
+      setError(null);
+      const updatedSale = await addItemToCart(sale.id, cleanScanned);
+      setSale(updatedSale);
+      setScanCode('');
+      setSuccessMsg(`Scanned: Added label ${cleanScanned} to cart`);
+    } catch (err: any) {
+      setError(err?.message || `Failed to add scanned label "${cleanScanned}"`);
     } finally {
       setScanning(false);
       setTimeout(() => inputRef.current?.focus(), 50);
@@ -266,21 +296,36 @@ export default function PosCheckoutPage() {
                   autoComplete="off"
                 />
               </div>
-              <Button
-                type="submit"
-                disabled={loading || scanning || !scanCode.trim()}
-                size="lg"
-                className="min-h-[48px] px-6 bg-[#2B382D] text-[#FBF2ED] hover:bg-[#3d4f40] rounded-xl flex items-center justify-center gap-2 font-bold shadow-xs"
-              >
-                {scanning ? (
-                  <RefreshCw className="w-5 h-5 animate-spin text-[#FFE2C3]" />
-                ) : (
-                  <>
-                    <ShoppingCart className="w-5 h-5 text-[#FFE2C3]" />
-                    <span>Add Item</span>
-                  </>
-                )}
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  onClick={() => setShowCameraModal(true)}
+                  disabled={loading || scanning}
+                  size="lg"
+                  variant="outline"
+                  className="min-h-[48px] px-4 border-[#B7BCBF] bg-[#FBF2ED]/50 hover:bg-[#FBF2ED] text-[#2B382D] rounded-xl flex items-center justify-center gap-2 font-bold shadow-xs"
+                  title="Scan using your webcam or upload label QR image"
+                >
+                  <Camera className="w-5 h-5 text-[#2B382D]" />
+                  <span className="hidden sm:inline">Camera</span>
+                </Button>
+
+                <Button
+                  type="submit"
+                  disabled={loading || scanning || !scanCode.trim()}
+                  size="lg"
+                  className="min-h-[48px] px-6 bg-[#2B382D] text-[#FBF2ED] hover:bg-[#3d4f40] rounded-xl flex items-center justify-center gap-2 font-bold shadow-xs"
+                >
+                  {scanning ? (
+                    <RefreshCw className="w-5 h-5 animate-spin text-[#FFE2C3]" />
+                  ) : (
+                    <>
+                      <ShoppingCart className="w-5 h-5 text-[#FFE2C3]" />
+                      <span>Add Item</span>
+                    </>
+                  )}
+                </Button>
+              </div>
             </form>
             <div className="text-[11px] text-[#636D74] flex items-center justify-between font-mono">
               <span>Ready for barcode scanner input (Enter/Return terminated)</span>
@@ -487,6 +532,14 @@ export default function PosCheckoutPage() {
           onClose={handleCloseReceipt}
           cashTendered={cashTendered}
           changeAmount={changeAmount}
+        />
+      )}
+
+      {/* Camera QR Scanner Modal */}
+      {showCameraModal && (
+        <CameraScannerModal
+          onScan={handleCameraScan}
+          onClose={() => setShowCameraModal(false)}
         />
       )}
     </div>

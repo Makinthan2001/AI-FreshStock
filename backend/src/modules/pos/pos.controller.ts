@@ -29,7 +29,7 @@ export class PosController {
 
   @Get('checkout/active')
   async getActiveCheckout(@CurrentUser('id') cashierId: string) {
-    return this.posService.getActiveCheckout(cashierId);
+    return this.posService.getOrCreateActiveCheckout(cashierId);
   }
 
   @Post('checkout')

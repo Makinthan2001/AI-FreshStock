@@ -168,7 +168,10 @@ export class PosService {
       throw new ForbiddenException('You cannot modify a checkout belonging to another cashier');
     }
 
-    const cleanCode = dto.labelCode.trim();
+    const cleanCode = dto.labelCode
+      .trim()
+      .replace(/\.png$/i, '')
+      .replace(/-full-label$/i, '');
     const label = await this.prisma.weighingLabel.findUnique({
       where: { labelCode: cleanCode },
       include: { product: true },

@@ -78,5 +78,16 @@ export async function apiClient<T>(
     return {} as T;
   }
 
-  return response.json() as Promise<T>;
+  // Handle responses with empty bodies or null content gracefully
+  const text = await response.text();
+  if (!text || !text.trim()) {
+    return null as unknown as T;
+  }
+
+  try {
+    return JSON.parse(text) as T;
+  } catch (parseError) {
+    console.error('Failed to parse API JSON response:', parseError);
+    return null as unknown as T;
+  }
 }
