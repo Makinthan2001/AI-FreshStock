@@ -59,3 +59,80 @@ export interface HealthResponse {
   service: string;
   checks?: Record<string, string>;
 }
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  _count?: {
+    products: number;
+  };
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
+  code: string;
+  contactPerson: string | null;
+  email: string | null;
+  phone: string | null;
+  leadTimeDays: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  _count?: {
+    purchaseOrders: number;
+  };
+}
+
+export interface PriceHistory {
+  id: string;
+  productId: string;
+  oldSellingPrice: string | number;
+  newSellingPrice: string | number;
+  oldPurchaseCost: string | number;
+  newPurchaseCost: string | number;
+  reason: string;
+  changedById: string;
+  changedBy?: {
+    id: string;
+    fullName: string | null;
+    username: string;
+    role: Role;
+  };
+  createdAt: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  sku: string;
+  categoryId: string;
+  category?: {
+    id: string;
+    name: string;
+    description?: string | null;
+  };
+  sellingPrice: string | number;
+  purchaseCost: string | number;
+  shelfLifeDays: number;
+  safetyStockKg: string | number;
+  minStockKg: string | number;
+  imageUrl: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  priceHistories?: PriceHistory[];
+}
+

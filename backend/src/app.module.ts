@@ -8,6 +8,9 @@ import { PrismaModule } from './lib/prisma/prisma.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { UsersModule } from './modules/users/users.module.js';
+import { CategoriesModule } from './modules/categories/categories.module.js';
+import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
+import { ProductsModule } from './modules/products/products.module.js';
 import { ThrottlerBehindProxyGuard } from './common/guards/throttler-behind-proxy.guard.js';
 import { CsrfGuard } from './common/guards/csrf.guard.js';
 import { AuthGuard } from './common/guards/auth.guard.js';
@@ -31,6 +34,9 @@ import { RolesGuard } from './common/guards/roles.guard.js';
     AuditModule,
     AuthModule,
     UsersModule,
+    CategoriesModule,
+    SuppliersModule,
+    ProductsModule,
   ],
   providers: [
     // 1. Rate limiting guard with proxy tracker support (ThrottlerBehindProxyGuard)
