@@ -6,3 +6,4 @@ export class ReprintLabelDto {
   @MaxLength(255)
   reason?: string;
 }
+

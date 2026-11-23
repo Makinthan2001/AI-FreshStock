@@ -7,3 +7,4 @@ export class VoidLabelDto {
   @MaxLength(255)
   reason!: string;
 }
+

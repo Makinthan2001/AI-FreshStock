@@ -128,3 +128,4 @@ export class WeighingController {
     return this.weighingService.getActivitySummary(currentUserId, userRole);
   }
 }
+

@@ -12,3 +12,4 @@ export class GenerateLabelDto {
   @Max(50.0, { message: 'Weight cannot exceed 50.000 kg' })
   weightKg!: number;
 }
+

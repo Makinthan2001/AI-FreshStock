@@ -11,3 +11,4 @@ import { AuditModule } from '../audit/audit.module.js';
   exports: [WeighingService],
 })
 export class WeighingModule {}
+

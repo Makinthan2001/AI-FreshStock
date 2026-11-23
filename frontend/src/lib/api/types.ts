@@ -344,4 +344,60 @@ export interface InventoryMovementItem {
   };
 }
 
+export type LabelStatus = 'ACTIVE' | 'SOLD' | 'VOID' | 'EXPIRED';
+
+export interface WeighingLabel {
+  id: string;
+  labelCode: string;
+  productId: string;
+  weightKg: string | number;
+  unitPrice: string | number;
+  totalAmount: string | number;
+  status: LabelStatus;
+  printCount: number;
+  printedAt: string;
+  expiresAt: string;
+  createdById: string;
+  product?: {
+    id: string;
+    name: string;
+    sku: string;
+    sellingPrice?: string | number;
+    category?: {
+      name: string;
+    };
+  };
+  createdBy?: {
+    id: string;
+    username: string;
+    fullName: string | null;
+    role?: Role;
+  };
+}
+
+export interface GenerateLabelInput {
+  productId: string;
+  weightKg: number;
+}
+
+export interface VoidLabelInput {
+  reason: string;
+}
+
+export interface ReprintLabelInput {
+  reason?: string;
+}
+
+export interface WeigherActivitySummary {
+  totalLabelsCount: number;
+  totalWeightKg: string | number;
+  totalAmount: string | number;
+  totalReprints: number;
+  activeCount: number;
+  soldCount: number;
+  voidCount: number;
+  expiredCount: number;
+}
+
+
 
