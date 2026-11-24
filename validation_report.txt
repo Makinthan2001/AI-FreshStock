@@ -1,0 +1,78 @@
+AI FreshStock - dataset validation report (synthetic data)
+================================================================
+[PASS] All 10 required CSV files exist
+[PASS] All required columns exist in every file
+[PASS] daily_demand: dates valid, 365 consecutive days 2025-01-01..2025-12-31
+[PASS] inventory_daily: dates valid, 365 consecutive days 2025-01-01..2025-12-31
+[PASS] market_prices: dates valid, 365 consecutive days 2025-01-01..2025-12-31
+[PASS] weather: dates valid, 365 consecutive days 2025-01-01..2025-12-31
+[PASS] daily_demand: every product has exactly 365 daily rows (15 products)
+[PASS] inventory_daily: every product has exactly 365 daily rows (15 products)
+[PASS] market_prices: every product has exactly 365 daily rows (15 products)
+[PASS] holidays: dates inside the simulated year
+[PASS] products: no duplicate keys ['product_id']
+[PASS] daily_demand: no duplicate keys ['date', 'product_id']
+[PASS] inventory_daily: no duplicate keys ['date', 'product_id']
+[PASS] market_prices: no duplicate keys ['date', 'product_id']
+[PASS] weather: no duplicate keys ['date']
+[PASS] purchases: no duplicate keys ['purchase_id']
+[PASS] wastage: no duplicate keys ['wastage_id']
+[PASS] inventory_batches: no duplicate keys ['batch_id']
+[PASS] promotions: no duplicate keys ['promotion_id']
+[PASS] holidays: no duplicate keys ['date']
+[PASS] daily_demand: product_id is a valid foreign key
+[PASS] purchases: product_id is a valid foreign key
+[PASS] inventory_daily: product_id is a valid foreign key
+[PASS] wastage: product_id is a valid foreign key
+[PASS] inventory_batches: product_id is a valid foreign key
+[PASS] market_prices: product_id is a valid foreign key
+[PASS] promotions: product_id is a valid foreign key
+[PASS] purchases: supplier_id matches the product's supplier
+[PASS] inventory_batches: purchase_id valid (purchases or OPENING)
+[PASS] wastage: batch_id valid and product matches batch
+[PASS] No missing values in required columns
+[PASS] All quantities and costs are non-negative (no negative stock)
+[PASS] All prices are strictly positive
+[PASS] Wholesale price stays within 0.5x-2.0x of the typical purchase price
+[PASS] Wholesale prices vary over time for every product (not fixed)
+[PASS] Purchase cost = wholesale price on order date x [0.975, 1.03]
+[PASS] Non-promotion selling price >= wholesale price on the same day
+[PASS] Selling prices vary over time for every product
+[PASS] actual_sold_kg <= true_demand_kg
+[PASS] unmet_demand_kg = true_demand_kg - actual_sold_kg
+[PASS] stockout_occurred is True exactly when unmet_demand_kg > 0
+[PASS] stockout flag agrees between daily_demand and inventory_daily
+[PASS] actual_sold_kg equals sold_stock_kg in inventory_daily
+[PASS] Sales never exceed stock available for sale (opening + received - expiry write-off)
+[PASS] When stock-out occurs, shelves are empty of sellable stock (sold == available)
+[PASS] closing = opening + received - sold - wasted (every row)
+[PASS] closing stock of day t = opening stock of day t+1
+[PASS] Day-1 opening stock equals the OPENING batches
+[PASS] delivery_date >= order_date + supplier lead time
+[PASS] Orders are not delivered the same day (order != stock)
+[PASS] received_quantity_kg <= ordered_quantity_kg
+[PASS] delivery_status is one of the documented values
+[PASS] In_Transit orders: delivery after year end and nothing received
+[PASS] 'Delivered' = on time and complete
+[PASS] 'Delayed' = late and complete
+[PASS] 'Partially_Delivered' = received < ordered
+[PASS] received_stock_kg in inventory_daily = purchases delivered that day
+[PASS] Every delivered purchase has exactly one batch with matching quantity/date/cost
+[PASS] expiry_date = received_date + product shelf_life_days (no exceptions)
+[PASS] Batch identity: initial = sold + wasted + remaining
+[PASS] Batch wasted_quantity_kg = sum of its wastage events
+[PASS] Daily wasted_stock_kg = sum of wastage events that day
+[PASS] Wastage occurs on/after batch receipt
+[PASS] Expiry wastage occurs exactly on the batch expiry date
+[PASS] estimated_waste_cost_lkr = quantity x batch purchase cost
+[PASS] Sum of batch sold quantities = sum of daily sales (per product)
+[PASS] Final closing stock = sum of remaining batch quantities
+[PASS] batch_status consistent with remaining/wasted quantities
+[PASS] Promotions: start <= end, discount 1-50%
+[PASS] Promotions: no overlapping promotions for the same product
+[PASS] promotion_active in daily_demand matches promotions.csv exactly
+[N/A ] Lag/rolling features use past observations only  (no ML feature matrix is generated in this package)
+[N/A ] No target leakage in ML feature matrix  (no ML feature matrix is generated in this package)
+================================================================
+PASSED: 71   FAILED: 0   N/A: 2
+OVERALL: PASS

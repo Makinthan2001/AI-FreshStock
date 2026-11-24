@@ -486,6 +486,103 @@ export interface ShiftSummary {
   cancelledSalesCount: number;
 }
 
+export type WastageReason = 'SPOILED' | 'DAMAGED' | 'EXPIRED';
+
+export interface WastageRecord {
+  id: string;
+  productId: string;
+  batchId?: string | null;
+  quantityKg: string | number;
+  unitCost: string | number;
+  totalCost: string | number;
+  reason: WastageReason;
+  notes?: string | null;
+  recordedById: string;
+  recordedAt: string;
+  createdAt: string;
+  product?: {
+    id: string;
+    name: string;
+    sku: string;
+    category?: { name: string };
+  };
+  batch?: {
+    id: string;
+    batchNumber: string;
+    expiryDate: string;
+  };
+  recordedBy?: {
+    id: string;
+    username: string;
+    fullName: string | null;
+    role?: Role;
+  };
+}
+
+export interface RecordWastageInput {
+  productId: string;
+  batchId?: string;
+  quantityKg: number;
+  reason: WastageReason;
+  notes?: string;
+}
+
+export interface WastageSummary {
+  totalRecords: number;
+  totalCost: string | number;
+  totalQuantityKg: string | number;
+  reasonBreakdown: {
+    SPOILED: { count: number; cost: string | number; quantityKg: string | number };
+    DAMAGED: { count: number; cost: string | number; quantityKg: string | number };
+    EXPIRED: { count: number; cost: string | number; quantityKg: string | number };
+  };
+  topProducts: Array<{
+    productId: string;
+    name: string;
+    sku: string;
+    cost: string | number;
+    quantityKg: string | number;
+  }>;
+}
+
+export type NotificationType = 'LOW_STOCK' | 'EXPIRY_WARNING' | 'SYSTEM';
+
+export interface Notification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  isRead: boolean;
+  deduplicationKey: string;
+  productId?: string | null;
+  product?: {
+    id: string;
+    name: string;
+    sku: string;
+  };
+  createdAt: string;
+}
+
+export interface AuditLog {
+  id: string;
+  actorId?: string | null;
+  actor?: {
+    id: string;
+    username: string;
+    fullName: string | null;
+    role?: Role;
+  } | null;
+  action: string;
+  entity: string;
+  entityId?: string | null;
+  oldValuesJson?: any;
+  newValuesJson?: any;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  createdAt: string;
+}
+
+
 
 
 

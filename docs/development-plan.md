@@ -17,7 +17,7 @@ AI FreshStock follows a strict phase-by-phase development discipline. Each phase
 | **6** | Purchasing, Batches & FEFO Stock | PO receiving, batch expiry tracking, FEFO consumption engine, reconciliation | **COMPLETED** |
 | **7** | Weighing Station & QR Labels | Server-authoritative weighing, printable QR labels, reprint/void rules | **COMPLETED** |
 | **8** | Cashier POS & Atomic Checkout | Scanning cart, idempotent payments, atomic FEFO deduction transaction | **COMPLETED** |
-| **9** | Wastage, Expiry, Alerts & Reports | Spoilage tracking, automated expiry notifications, safe CSV exports | Planned |
+| **9** | Wastage, Expiry, Alerts & Reports | Spoilage tracking, automated expiry notifications, safe CSV exports | **COMPLETED** |
 | **10** | Existing Dataset Integration & ML Service | Read-only dataset inspection, chronological splits, LightGBM/XGBoost, FastAPI | Planned |
 | **11** | Smart Replenishment & Profit Simulation | Shelf-life-aware formula, deterministic purchasing strategy simulations (A–D) | Planned |
 | **12** | Explainability & OpenAI Assistant | SHAP/fallback explanations, read-only AI assistant for backend metrics | Planned |
