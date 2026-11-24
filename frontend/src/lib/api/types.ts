@@ -582,6 +582,68 @@ export interface AuditLog {
   createdAt: string;
 }
 
+export interface ForecastResult {
+  id: string;
+  forecastRunId: string;
+  productId: string;
+  product?: {
+    id: string;
+    name: string;
+    sku: string;
+    sellingPrice?: string | number;
+    category?: { name: string };
+  };
+  targetDate: string;
+  forecastedQtyKg: string | number;
+  lowerBoundKg?: string | number | null;
+  upperBoundKg?: string | number | null;
+  actualQtyKg?: string | number | null;
+  createdAt: string;
+}
+
+export interface ForecastRun {
+  id: string;
+  runDate: string;
+  modelVersion: string;
+  status: 'PENDING' | 'COMPLETED' | 'FAILED';
+  metricsJson?: {
+    mae: number;
+    rmse: number;
+    wape: number;
+  } | null;
+  startedAt: string;
+  completedAt?: string | null;
+  triggeredById?: string | null;
+  triggeredBy?: {
+    id: string;
+    username: string;
+    fullName?: string | null;
+  } | null;
+  results?: ForecastResult[];
+  _count?: {
+    results: number;
+  };
+  createdAt: string;
+}
+
+export interface ModelEvaluationMetrics {
+  modelVersion: string;
+  trainDates: { start: string; end: string; rows: number };
+  testDates: { start: string; end: string; rows: number };
+  testMetrics: {
+    mae: number;
+    rmse: number;
+    wape: number;
+  };
+  baselineComparison: {
+    seasonalNaive7: { mae: number; rmse: number; wape: number };
+    movingAverage7: { mae: number; rmse: number; wape: number };
+  };
+  featureCount: number;
+  features: string[];
+}
+
+
 
 
 

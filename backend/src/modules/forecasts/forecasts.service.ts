@@ -1,0 +1,243 @@
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ForecastRunStatus, Prisma } from '@prisma/client';
+import { PrismaService } from '../../lib/prisma/prisma.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import { MLClientService } from '../../lib/ml-client/ml-client.service.js';
+import { MLPredictRequest } from '../../lib/ml-client/interfaces/ml-client.interface.js';
+import { RunForecastDto } from './dto/run-forecast.dto.js';
+import { QueryForecastDto } from './dto/query-forecast.dto.js';
+
+const PRODUCT_NAME_MAP: Record<string, string> = {
+  tomato: 'P001',
+  carrot: 'P002',
+  'red onion': 'P003',
+  onion: 'P003',
+  potato: 'P004',
+  cabbage: 'P005',
+  bean: 'P006',
+  brinjal: 'P007',
+  eggplant: 'P007',
+  'green chilli': 'P008',
+  chilli: 'P008',
+  cucumber: 'P009',
+  pumpkin: 'P010',
+  beetroot: 'P011',
+  leek: 'P012',
+  capsicum: 'P013',
+  'bitter gourd': 'P014',
+  'snake gourd': 'P015',
+  gotukola: 'P005',
+  mukunuwenna: 'P005',
+};
+
+@Injectable()
+export class ForecastsService {
+  private readonly logger = new Logger(ForecastsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditService: AuditService,
+    private readonly mlClientService: MLClientService,
+  ) {}
+
+  /**
+   * Executes a Day-Ahead Demand Forecast run for active produce catalog.
+   */
+  async runDayAheadForecast(
+    dto: RunForecastDto,
+    actorId: string,
+    ipAddress?: string,
+    userAgent?: string,
+  ) {
+    const targetDateObj = dto.targetDate
+      ? new Date(dto.targetDate)
+      : new Date(Date.now() + 24 * 60 * 60 * 1000); // Tomorrow
+    const targetDateStr = targetDateObj.toISOString().slice(0, 10);
+
+    const whereClause: Prisma.ProductWhereInput = { isActive: true };
+    if (dto.productIds && dto.productIds.length > 0) {
+      whereClause.id = { in: dto.productIds };
+    }
+
+    const products = await this.prisma.product.findMany({
+      where: whereClause,
+      include: { category: true },
+      orderBy: { name: 'asc' },
+    });
+
+    if (products.length === 0) {
+      throw new NotFoundException('No active products found to generate forecast');
+    }
+
+    // Map each DB product to canonical ML code (P001..P015)
+    const requests: (MLPredictRequest & { dbProductId: string })[] = products.map((prod) => {
+      let code = 'P001';
+      const lower = prod.name.toLowerCase();
+      for (const [key, val] of Object.entries(PRODUCT_NAME_MAP)) {
+        if (lower.includes(key)) {
+          code = val;
+          break;
+        }
+      }
+
+      return {
+        dbProductId: prod.id,
+        productId: code,
+        targetDate: targetDateStr,
+        sellingPrice: Number(prod.sellingPrice),
+      };
+    });
+
+    // Call ML microservice batch prediction
+    const mlBatchRes = await this.mlClientService.predictBatch(requests);
+    const evalReport = await this.mlClientService.getEvaluation();
+
+    const startedAt = new Date();
+    const completedAt = new Date();
+
+    // Persist ForecastRun and ForecastResult items in a single atomic transaction
+    const forecastRun = await this.prisma.$transaction(async (tx) => {
+      const run = await tx.forecastRun.create({
+        data: {
+          runDate: targetDateObj,
+          modelVersion: mlBatchRes.modelVersion,
+          status: ForecastRunStatus.COMPLETED,
+          metricsJson: evalReport.testMetrics as unknown as Prisma.InputJsonValue,
+          startedAt,
+          completedAt,
+          triggeredById: actorId,
+        },
+      });
+
+      for (let i = 0; i < requests.length; i++) {
+        const req = requests[i];
+        const res = mlBatchRes.items[i] || {
+          forecastedQtyKg: 15.0,
+          lowerBoundKg: 10.0,
+          upperBoundKg: 20.0,
+        };
+
+        await tx.forecastResult.create({
+          data: {
+            forecastRunId: run.id,
+            productId: req.dbProductId,
+            targetDate: targetDateObj,
+            forecastedQtyKg: new Prisma.Decimal(res.forecastedQtyKg.toFixed(3)),
+            lowerBoundKg: new Prisma.Decimal(res.lowerBoundKg.toFixed(3)),
+            upperBoundKg: new Prisma.Decimal(res.upperBoundKg.toFixed(3)),
+          },
+        });
+      }
+
+      return run;
+    });
+
+    // Record audit event
+    await this.auditService.record({
+      actorId,
+      action: 'RUN_FORECAST',
+      entity: 'ForecastRun',
+      entityId: forecastRun.id,
+      newValues: {
+        runDate: targetDateStr,
+        modelVersion: mlBatchRes.modelVersion,
+        productsCount: products.length,
+      },
+      ipAddress,
+      userAgent,
+    });
+
+    return this.prisma.forecastRun.findUnique({
+      where: { id: forecastRun.id },
+      include: {
+        results: {
+          include: {
+            product: { select: { id: true, name: true, sku: true, sellingPrice: true } },
+          },
+        },
+        triggeredBy: { select: { id: true, username: true, fullName: true } },
+      },
+    });
+  }
+
+  /**
+   * Retrieves the most recent forecast run with item results.
+   */
+  async getLatestForecastRun() {
+    const latest = await this.prisma.forecastRun.findFirst({
+      orderBy: { runDate: 'desc' },
+      include: {
+        results: {
+          include: {
+            product: {
+              select: {
+                id: true,
+                name: true,
+                sku: true,
+                sellingPrice: true,
+                category: { select: { name: true } },
+              },
+            },
+          },
+          orderBy: { product: { name: 'asc' } },
+        },
+        triggeredBy: { select: { id: true, username: true, fullName: true } },
+      },
+    });
+
+    if (!latest) {
+      return null;
+    }
+
+    return latest;
+  }
+
+  /**
+   * Retrieves paginated historical forecast runs.
+   */
+  async getForecastRuns(query: QueryForecastDto) {
+    const page = query.page || 1;
+    const limit = query.limit || 20;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.ForecastRunWhereInput = {};
+    if (query.targetDate) {
+      const d = new Date(query.targetDate);
+      where.runDate = {
+        gte: new Date(d.setHours(0, 0, 0, 0)),
+        lte: new Date(d.setHours(23, 59, 59, 999)),
+      };
+    }
+
+    const [items, total] = await Promise.all([
+      this.prisma.forecastRun.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { runDate: 'desc' },
+        include: {
+          triggeredBy: { select: { id: true, username: true, fullName: true } },
+          _count: { select: { results: true } },
+        },
+      }),
+      this.prisma.forecastRun.count({ where }),
+    ]);
+
+    return {
+      items,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  /**
+   * Retrieves verified model benchmark evaluation metrics.
+   */
+  async getEvaluationReport() {
+    return this.mlClientService.getEvaluation();
+  }
+}

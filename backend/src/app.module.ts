@@ -18,6 +18,8 @@ import { PosModule } from './modules/pos/pos.module.js';
 import { WastageModule } from './modules/wastage/wastage.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
+import { MLClientModule } from './lib/ml-client/ml-client.module.js';
+import { ForecastsModule } from './modules/forecasts/forecasts.module.js';
 import { ThrottlerBehindProxyGuard } from './common/guards/throttler-behind-proxy.guard.js';
 import { CsrfGuard } from './common/guards/csrf.guard.js';
 import { AuthGuard } from './common/guards/auth.guard.js';
@@ -51,6 +53,8 @@ import { RolesGuard } from './common/guards/roles.guard.js';
     WastageModule,
     NotificationsModule,
     ReportsModule,
+    MLClientModule,
+    ForecastsModule,
   ],
   providers: [
     // 1. Rate limiting guard with proxy tracker support (ThrottlerBehindProxyGuard)

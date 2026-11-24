@@ -1,0 +1,57 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Ip,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { Role } from '@prisma/client';
+import type { Request } from 'express';
+import { Roles } from '../../common/decorators/roles.decorator.js';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { RolesGuard } from '../../common/guards/roles.guard.js';
+import { ForecastsService } from './forecasts.service.js';
+import { RunForecastDto } from './dto/run-forecast.dto.js';
+import { QueryForecastDto } from './dto/query-forecast.dto.js';
+
+@Controller('forecasts')
+@UseGuards(RolesGuard)
+export class ForecastsController {
+  constructor(private readonly forecastsService: ForecastsService) {}
+
+  @Post('run')
+  @HttpCode(HttpStatus.OK)
+  @Roles(Role.ADMIN)
+  async runForecast(
+    @Body() dto: RunForecastDto,
+    @CurrentUser('id') actorId: string,
+    @Ip() ip: string,
+    @Req() req: Request,
+  ) {
+    const userAgent = req.headers['user-agent'];
+    return this.forecastsService.runDayAheadForecast(dto, actorId, ip, userAgent);
+  }
+
+  @Get('latest')
+  @Roles(Role.ADMIN)
+  async getLatestForecast() {
+    return this.forecastsService.getLatestForecastRun();
+  }
+
+  @Get('runs')
+  @Roles(Role.ADMIN)
+  async getForecastRuns(@Query() query: QueryForecastDto) {
+    return this.forecastsService.getForecastRuns(query);
+  }
+
+  @Get('evaluation')
+  @Roles(Role.ADMIN)
+  async getEvaluationMetrics() {
+    return this.forecastsService.getEvaluationReport();
+  }
+}

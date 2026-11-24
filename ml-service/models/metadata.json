@@ -1,0 +1,164 @@
+{
+  "modelVersion": "v1.0.0-lgb",
+  "algorithm": "LightGBM Regressor",
+  "seed": 42,
+  "trainedAt": "2026-11-24T14:28:07.221476",
+  "trainDates": {
+    "start": "2025-01-01",
+    "end": "2025-09-30",
+    "rows": 4095
+  },
+  "valDates": {
+    "start": "2025-10-01",
+    "end": "2025-11-15",
+    "rows": 690
+  },
+  "testDates": {
+    "start": "2025-11-16",
+    "end": "2025-12-31",
+    "rows": 690
+  },
+  "testMetrics": {
+    "mae": 2.521,
+    "rmse": 3.94,
+    "wape": 12.74
+  },
+  "baselineComparison": {
+    "seasonalNaive7": {
+      "mae": 3.399,
+      "rmse": 5.034,
+      "wape": 17.18
+    },
+    "movingAverage7": {
+      "mae": 3.35,
+      "rmse": 4.964,
+      "wape": 16.93
+    }
+  },
+  "residualStd": 3.933,
+  "featureCount": 24,
+  "features": [
+    "product_idx",
+    "day_of_week",
+    "day_of_month",
+    "month",
+    "day_of_year",
+    "is_weekend",
+    "is_holiday",
+    "temperature_c",
+    "rainfall_mm",
+    "humidity_percent",
+    "is_rainy",
+    "selling_price_per_kg",
+    "wholesale_price_per_kg",
+    "price_ratio",
+    "promotion_active",
+    "lag_1",
+    "lag_2",
+    "lag_7",
+    "lag_14",
+    "lag_28",
+    "rolling_mean_7",
+    "rolling_std_7",
+    "rolling_mean_14",
+    "rolling_mean_28"
+  ],
+  "topFeatures": [
+    {
+      "feature": "day_of_week",
+      "importance": 414
+    },
+    {
+      "feature": "lag_1",
+      "importance": 271
+    },
+    {
+      "feature": "selling_price_per_kg",
+      "importance": 260
+    },
+    {
+      "feature": "rolling_mean_14",
+      "importance": 256
+    },
+    {
+      "feature": "price_ratio",
+      "importance": 254
+    },
+    {
+      "feature": "lag_14",
+      "importance": 236
+    },
+    {
+      "feature": "lag_7",
+      "importance": 230
+    },
+    {
+      "feature": "lag_2",
+      "importance": 225
+    },
+    {
+      "feature": "lag_28",
+      "importance": 209
+    },
+    {
+      "feature": "humidity_percent",
+      "importance": 207
+    },
+    {
+      "feature": "day_of_year",
+      "importance": 189
+    },
+    {
+      "feature": "rolling_mean_7",
+      "importance": 186
+    },
+    {
+      "feature": "rolling_std_7",
+      "importance": 166
+    },
+    {
+      "feature": "temperature_c",
+      "importance": 163
+    },
+    {
+      "feature": "rolling_mean_28",
+      "importance": 161
+    },
+    {
+      "feature": "product_idx",
+      "importance": 158
+    },
+    {
+      "feature": "wholesale_price_per_kg",
+      "importance": 148
+    },
+    {
+      "feature": "day_of_month",
+      "importance": 128
+    },
+    {
+      "feature": "rainfall_mm",
+      "importance": 121
+    },
+    {
+      "feature": "is_holiday",
+      "importance": 91
+    },
+    {
+      "feature": "promotion_active",
+      "importance": 87
+    },
+    {
+      "feature": "is_weekend",
+      "importance": 46
+    },
+    {
+      "feature": "month",
+      "importance": 32
+    },
+    {
+      "feature": "is_rainy",
+      "importance": 1
+    }
+  ]
+}
