@@ -30,7 +30,7 @@ import { RolesGuard } from './common/guards/roles.guard.js';
     ConfigModule.forRoot({
       isGlobal: true,
       validate,
-      envFilePath: ['.env', '.env.local'],
+      envFilePath: process.env.NODE_ENV === 'test' ? ['.env.test', '.env'] : ['.env', '.env.local'],
     }),
     ThrottlerModule.forRoot([
       {

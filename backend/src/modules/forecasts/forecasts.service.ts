@@ -9,12 +9,15 @@ import { QueryForecastDto } from './dto/query-forecast.dto.js';
 
 const PRODUCT_NAME_MAP: Record<string, string> = {
   tomato: 'P001',
+  tomatoes: 'P001',
   carrot: 'P002',
+  carrots: 'P002',
   'red onion': 'P003',
-  onion: 'P003',
   potato: 'P004',
+  potatoes: 'P004',
   cabbage: 'P005',
   bean: 'P006',
+  beans: 'P006',
   brinjal: 'P007',
   eggplant: 'P007',
   'green chilli': 'P008',
@@ -22,12 +25,14 @@ const PRODUCT_NAME_MAP: Record<string, string> = {
   cucumber: 'P009',
   pumpkin: 'P010',
   beetroot: 'P011',
-  leek: 'P012',
-  capsicum: 'P013',
-  'bitter gourd': 'P014',
-  'snake gourd': 'P015',
-  gotukola: 'P005',
-  mukunuwenna: 'P005',
+  "ladies' fingers": 'P012',
+  'ladies fingers': 'P012',
+  okra: 'P012',
+  bandakka: 'P012',
+  leek: 'P013',
+  leeks: 'P013',
+  capsicum: 'P014',
+  cauliflower: 'P015',
 };
 
 @Injectable()
@@ -70,8 +75,9 @@ export class ForecastsService {
     }
 
     // Map each DB product to canonical ML code (P001..P015)
-    const requests: (MLPredictRequest & { dbProductId: string })[] = products.map((prod) => {
-      let code = 'P001';
+    const requests: (MLPredictRequest & { dbProductId: string })[] = [];
+    for (const prod of products) {
+      let code: string | null = null;
       const lower = prod.name.toLowerCase();
       for (const [key, val] of Object.entries(PRODUCT_NAME_MAP)) {
         if (lower.includes(key)) {
@@ -80,13 +86,24 @@ export class ForecastsService {
         }
       }
 
-      return {
+      if (!code) {
+        this.logger.warn(
+          `Product "${prod.name}" (${prod.sku}) does not match canonical ML dataset products (P001..P015); skipping unmapped demand forecast.`,
+        );
+        continue;
+      }
+
+      requests.push({
         dbProductId: prod.id,
         productId: code,
         targetDate: targetDateStr,
         sellingPrice: Number(prod.sellingPrice),
-      };
-    });
+      });
+    }
+
+    if (requests.length === 0) {
+      throw new NotFoundException('No active products with valid ML dataset mappings found to generate forecast');
+    }
 
     // Call ML microservice batch prediction
     const mlBatchRes = await this.mlClientService.predictBatch(requests);

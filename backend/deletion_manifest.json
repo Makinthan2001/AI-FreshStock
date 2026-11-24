@@ -1,0 +1,1910 @@
+{
+  "legitimate": {
+    "products": [
+      {
+        "id": "3fd3a633-ab0f-4116-aad6-54112ebd84f6",
+        "sku": "VEG-GOT-001",
+        "name": "Gotukola"
+      },
+      {
+        "id": "4f23d5c1-e4db-461e-ac15-f7053bdd29a6",
+        "sku": "VEG-MUK-002",
+        "name": "Mukunuwenna"
+      },
+      {
+        "id": "96ee9ab9-a069-4129-b1b1-931c24d71d6d",
+        "sku": "VEG-TOM-004",
+        "name": "Tomatoes"
+      },
+      {
+        "id": "c4341c35-12ce-40b4-81a8-f3bc0803429d",
+        "sku": "VEG-CAR-003",
+        "name": "Carrots"
+      }
+    ],
+    "categories": [
+      {
+        "id": "0c5f8485-bd52-4773-95c8-743198924a2c",
+        "name": "Leafy Greens"
+      },
+      {
+        "id": "f8940bc9-2c9e-45a4-9326-4d0bf1f29cc9",
+        "name": "Nightshades"
+      },
+      {
+        "id": "b7728d48-91ba-4643-b7c7-b48bd820bb7a",
+        "name": "Root Vegetables"
+      },
+      {
+        "id": "f7ec6c8a-2521-4a12-a01b-b200b344d8fd",
+        "name": "Cruciferous"
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "a1479bf2-c6b7-4673-a644-e51ca87e00ac",
+        "code": "SUP-001",
+        "name": "Lanka Fresh Produce Ltd"
+      }
+    ],
+    "users": [
+      {
+        "id": "ba1810b8-54f1-409f-a6e1-2078f71fa5be",
+        "username": "cashier1",
+        "role": "CASHIER"
+      },
+      {
+        "id": "d2000ccd-1611-4927-a464-bee8d623e8fc",
+        "username": "weigher1",
+        "role": "WEIGHER"
+      },
+      {
+        "id": "e05d1e06-cc2b-4439-bd79-e345de2ead45",
+        "username": "admin",
+        "role": "ADMIN"
+      }
+    ],
+    "batchesCount": 0,
+    "labelsCount": 3,
+    "saleItemsCount": 1,
+    "salesCount": 1,
+    "poItemsCount": 0,
+    "posCount": 0,
+    "wastageCount": 0,
+    "movementsCount": 0,
+    "priceHistoriesCount": 0,
+    "forecastResultsCount": 12,
+    "recommendationsCount": 0,
+    "sessionsCount": 4
+  },
+  "toDelete": {
+    "productsCount": 68,
+    "categoriesCount": 65,
+    "suppliersCount": 18,
+    "usersCount": 222,
+    "batchesCount": 77,
+    "labelsCount": 108,
+    "saleItemsCount": 51,
+    "testSalesCount": 43,
+    "emptySalesCount": 57,
+    "mixedSalesCount": 0,
+    "poItemsCount": 28,
+    "posCount": 14,
+    "wastageCount": 5,
+    "movementsCount": 90,
+    "priceHistoriesCount": 32,
+    "forecastResultsCount": 192,
+    "recommendationsCount": 0,
+    "sessionsCount": 135,
+    "totalAuditLogsUntouched": 641,
+    "auditLogsWithTestUserActor": 458
+  },
+  "testProductsList": [
+    {
+      "id": "1a35c647-0e43-48f9-8426-efd613c41818",
+      "sku": "SKU-b0f197ad",
+      "name": "Test Veg 6ee09d90"
+    },
+    {
+      "id": "a06bc13b-dd15-4c5c-bdc1-6bc3c4f0c9a3",
+      "sku": "SKU-b2acdb98",
+      "name": "Test Veg 067c301e"
+    },
+    {
+      "id": "a806303a-65c2-4ac2-9949-a559fdcd5ac1",
+      "sku": "SKU-2edae85d",
+      "name": "Test Veg ae481b48"
+    },
+    {
+      "id": "81a36031-8624-4fc4-815e-4f018db192ca",
+      "sku": "SKU-ed24bd20",
+      "name": "Test Veg d50526d5"
+    },
+    {
+      "id": "56870a76-fa4d-4dcb-99c5-f4c23b434ce0",
+      "sku": "SKU-334972e4",
+      "name": "Test Veg 7fa6c37d"
+    },
+    {
+      "id": "493553d9-69b8-4a81-b12d-cb024d808aee",
+      "sku": "SKU-6ca57110",
+      "name": "Test Veg 147fc9ba"
+    },
+    {
+      "id": "16344194-169a-4f14-95a5-63be91541230",
+      "sku": "SKU-TOM-6040",
+      "name": "Organic Tomato 86040"
+    },
+    {
+      "id": "72e104d5-2588-4e8b-a8f7-30104f7d21e9",
+      "sku": "SKU-TOM-5652",
+      "name": "Organic Tomato 35652"
+    },
+    {
+      "id": "73576e5a-d68a-4d5f-b155-a46f17b5db82",
+      "sku": "SKU-2b1c6fa8",
+      "name": "Test Veg f04bfe59"
+    },
+    {
+      "id": "8bda3333-4bc8-452f-829e-f8769ed80eed",
+      "sku": "SKU-P8-CABBAGE-490624",
+      "name": "P8 Cabbage 490624"
+    },
+    {
+      "id": "8814b556-bbac-40e8-9c7e-a33c4ffae4b7",
+      "sku": "SKU-TOM-1198",
+      "name": "Organic Tomato 61198"
+    },
+    {
+      "id": "548a97e6-a3a6-492d-bccf-310752b48feb",
+      "sku": "SKU-b3426ce4",
+      "name": "Test Veg fa7cd78b"
+    },
+    {
+      "id": "176b0120-49bb-4977-ab1a-4d49a8fe3db3",
+      "sku": "SKU-P8-CABBAGE-548153",
+      "name": "P8 Cabbage 548153"
+    },
+    {
+      "id": "cc070c79-33e2-45c5-871e-f6659dc8be3c",
+      "sku": "SKU-TOM-9851",
+      "name": "Organic Tomato 79851"
+    },
+    {
+      "id": "4b660ebd-96e7-44a5-8469-6eb39b5ae63f",
+      "sku": "SKU-9a2bca87",
+      "name": "Test Veg 1b991bf1"
+    },
+    {
+      "id": "9a5f97d0-dacf-48a6-a994-ffd47d96893c",
+      "sku": "SKU-P6-A-320055",
+      "name": "P6 Product 1 320055"
+    },
+    {
+      "id": "2898669f-4bfe-41f9-881b-55f5b851d907",
+      "sku": "SKU-P6-B-320055",
+      "name": "P6 Product 2 320055"
+    },
+    {
+      "id": "6a315cd7-ee48-47d0-9dba-79801fb449c6",
+      "sku": "SKU-a4a2f2a3",
+      "name": "Test Veg 7fc94b29"
+    },
+    {
+      "id": "efb9db59-9ac4-4dcc-8a79-3597e2f27e30",
+      "sku": "SKU-TOM-9552",
+      "name": "Organic Tomato 19552"
+    },
+    {
+      "id": "80b2e8e2-c423-4ffa-aa94-afc31fcf8cd4",
+      "sku": "SKU-FEFO-6e7dc3d2",
+      "name": "FEFO Test Veg 4f5d7465"
+    },
+    {
+      "id": "f77c5af5-f522-4197-a739-ce8f049a4d2b",
+      "sku": "SKU-6d732107",
+      "name": "Test Veg 609224d6"
+    },
+    {
+      "id": "066fc851-150d-49ea-b17a-6935385ccf1a",
+      "sku": "SKU-P7-TOMATO-147292",
+      "name": "P7 Tomato 147292"
+    },
+    {
+      "id": "d031d3ed-e44b-4ce1-b61e-7b3d4e59876e",
+      "sku": "SKU-P6-A-147297",
+      "name": "P6 Product 1 147297"
+    },
+    {
+      "id": "2113f82c-0af1-4663-ae16-5d5c83a9f450",
+      "sku": "SKU-P6-B-147297",
+      "name": "P6 Product 2 147297"
+    },
+    {
+      "id": "aa24db18-19b9-4ac6-acfc-e5db33401e56",
+      "sku": "SKU-TOM-6841",
+      "name": "Organic Tomato 46841"
+    },
+    {
+      "id": "147f2301-d63c-43e6-9df4-e12dec5b882d",
+      "sku": "SKU-FEFO-3c837201",
+      "name": "FEFO Test Veg 0f356a78"
+    },
+    {
+      "id": "21730971-8a3c-41d0-a5bc-beda17715bcc",
+      "sku": "SKU-P8-CABBAGE-578950",
+      "name": "P8 Cabbage 578950"
+    },
+    {
+      "id": "7a92c754-f5b1-4824-b2b0-3818d46f22de",
+      "sku": "SKU-P6-A-578952",
+      "name": "P6 Product 1 578952"
+    },
+    {
+      "id": "9f1bd12e-fa10-40b4-a9f2-7eb8c99430aa",
+      "sku": "SKU-P7-TOMATO-578933",
+      "name": "P7 Tomato 578933"
+    },
+    {
+      "id": "6a16be39-bcc8-4430-811f-bbb4851e563a",
+      "sku": "SKU-P6-B-578952",
+      "name": "P6 Product 2 578952"
+    },
+    {
+      "id": "03fc7292-09b2-430f-8574-7c38040e8063",
+      "sku": "SKU-TOM-8355",
+      "name": "Organic Tomato 78355"
+    },
+    {
+      "id": "4f9091c3-b983-463a-b5df-97b464cf521a",
+      "sku": "SKU-FEFO-b5e1d923",
+      "name": "FEFO Test Veg f6e088c1"
+    },
+    {
+      "id": "5083fd2c-2cc1-4bcf-bf6a-3e361a4481e2",
+      "sku": "SKU-P8-CABBAGE-965335",
+      "name": "P8 Cabbage 965335"
+    },
+    {
+      "id": "6f0f8880-8fb7-4462-8f41-873f4377275b",
+      "sku": "SKU-P8-CABBAGE-001644",
+      "name": "P8 Cabbage 001644"
+    },
+    {
+      "id": "5c0e9964-227e-49c2-a368-512e248625a3",
+      "sku": "SKU-P9-LETTUCE-434558",
+      "name": "P9 Lettuce 434558"
+    },
+    {
+      "id": "22412303-c3cf-4379-8c2e-6f787b1cbc74",
+      "sku": "SKU-f92797df",
+      "name": "Test Veg c9531b47"
+    },
+    {
+      "id": "8b007852-3c45-46ba-92e7-56f3d29ba3be",
+      "sku": "SKU-P9-LETTUCE-457708",
+      "name": "P9 Lettuce 457708"
+    },
+    {
+      "id": "cbf6c6f0-0301-49b7-9821-a1cbd82b9898",
+      "sku": "SKU-P6-A-457743",
+      "name": "P6 Product 1 457743"
+    },
+    {
+      "id": "5fa5552f-d8da-48da-86cb-c9617ca4e1ea",
+      "sku": "SKU-P7-TOMATO-457657",
+      "name": "P7 Tomato 457657"
+    },
+    {
+      "id": "94b7177a-1c12-4d25-8a1b-4fc7a93d479a",
+      "sku": "SKU-P6-B-457743",
+      "name": "P6 Product 2 457743"
+    },
+    {
+      "id": "0235b4b3-cf99-4745-b690-c68aeb19bb52",
+      "sku": "SKU-P8-CABBAGE-457847",
+      "name": "P8 Cabbage 457847"
+    },
+    {
+      "id": "5e4c9496-43e1-4c57-b20d-408f668c5242",
+      "sku": "SKU-TOM-7293",
+      "name": "Organic Tomato 57293"
+    },
+    {
+      "id": "5a82d9c1-1183-4c6a-ac3b-74bd16a9e6d4",
+      "sku": "SKU-FEFO-d4248670",
+      "name": "FEFO Test Veg d1d41f43"
+    },
+    {
+      "id": "6f145480-3e1f-474e-bf9c-226da5aa9bbe",
+      "sku": "SKU-e2e5e4d8",
+      "name": "Test Veg 89b59242"
+    },
+    {
+      "id": "1516be35-2b79-4b72-85f9-692cdf9cf7bf",
+      "sku": "SKU-P7-TOMATO-056896",
+      "name": "P7 Tomato 056896"
+    },
+    {
+      "id": "64f9bc70-ac4a-4222-a5d5-91ce7a3787ad",
+      "sku": "SKU-P8-CABBAGE-057045",
+      "name": "P8 Cabbage 057045"
+    },
+    {
+      "id": "c8b1d428-2ea1-4755-8233-63ccf030e3ab",
+      "sku": "SKU-P9-LETTUCE-057140",
+      "name": "P9 Lettuce 057140"
+    },
+    {
+      "id": "9498ce3d-45c9-4c47-9cd2-d0337f1667e7",
+      "sku": "SKU-P6-A-057207",
+      "name": "P6 Product 1 057207"
+    },
+    {
+      "id": "c3ba89b1-9590-4295-87a5-e388ea0d5c62",
+      "sku": "SKU-P6-B-057207",
+      "name": "P6 Product 2 057207"
+    },
+    {
+      "id": "3c80c1ba-3f80-4b58-9817-d712f9b588e6",
+      "sku": "SKU-TOM-6548",
+      "name": "Organic Tomato 56548"
+    },
+    {
+      "id": "2be5f376-d6e9-4bff-b759-b5163bdbba55",
+      "sku": "SKU-FEFO-ed8003fa",
+      "name": "FEFO Test Veg 275e58c1"
+    },
+    {
+      "id": "576addd4-e18f-4d8c-bc14-ccf7c0e56e15",
+      "sku": "SKU-P9-LETTUCE-149815",
+      "name": "P9 Lettuce 149815"
+    },
+    {
+      "id": "73b9df19-fff7-4b0b-a8f2-49ce1a04d7fb",
+      "sku": "SKU-P6-A-149920",
+      "name": "P6 Product 1 149920"
+    },
+    {
+      "id": "7bb12ff5-9c39-4c6c-ac1f-eb61acb4bc79",
+      "sku": "SKU-P6-B-149920",
+      "name": "P6 Product 2 149920"
+    },
+    {
+      "id": "b2738904-fa50-4000-a77d-166cf95da78c",
+      "sku": "SKU-P7-TOMATO-149850",
+      "name": "P7 Tomato 149850"
+    },
+    {
+      "id": "8b327643-ef88-43ee-97fb-93a2f4172324",
+      "sku": "SKU-P8-CABBAGE-149938",
+      "name": "P8 Cabbage 149938"
+    },
+    {
+      "id": "99b0fca0-a07d-4ae4-9a62-0dc16d1c1fb1",
+      "sku": "SKU-TOM-9413",
+      "name": "Organic Tomato 49413"
+    },
+    {
+      "id": "60119f57-956d-4939-a905-2a508fb67d4b",
+      "sku": "SKU-FEFO-bae861f1",
+      "name": "FEFO Test Veg 89e199ba"
+    },
+    {
+      "id": "fca83208-dd55-4a48-9980-5f597e991833",
+      "sku": "SKU-5daacef5",
+      "name": "Test Veg 55d00557"
+    },
+    {
+      "id": "e1e5aa9d-9a64-4c39-9896-585ebd1dbcbc",
+      "sku": "SKU-9a772867",
+      "name": "Test Veg e5c531a9"
+    },
+    {
+      "id": "08b2af15-9c96-4586-a917-4b22899c0ef2",
+      "sku": "SKU-P7-TOMATO-884911",
+      "name": "P7 Tomato 884911"
+    },
+    {
+      "id": "26249704-a83b-4314-b038-20c7748caf15",
+      "sku": "SKU-P6-A-884793",
+      "name": "P6 Product 1 884793"
+    },
+    {
+      "id": "b5f7285c-5fbb-4234-9f20-4afd8ce2b3db",
+      "sku": "SKU-P9-LETTUCE-884830",
+      "name": "P9 Lettuce 884830"
+    },
+    {
+      "id": "608f70ab-eb0d-4157-ac30-23aefc21dedd",
+      "sku": "SKU-P6-B-884793",
+      "name": "P6 Product 2 884793"
+    },
+    {
+      "id": "90045f86-ed8d-41b8-85c2-93f330968f8b",
+      "sku": "SKU-P8-CABBAGE-885033",
+      "name": "P8 Cabbage 885033"
+    },
+    {
+      "id": "74d458ce-6163-4fca-a909-ffa5cb0382d1",
+      "sku": "SKU-TOM-4301",
+      "name": "Organic Tomato 84301"
+    },
+    {
+      "id": "5ec124ef-b169-43f4-8b32-9b9f5d284c2e",
+      "sku": "SKU-FEFO-ebedb5b1",
+      "name": "FEFO Test Veg d9623afc"
+    },
+    {
+      "id": "02815f17-2cf1-4d1e-8e9a-73ef78f058ea",
+      "sku": "SKU-202f6ed0",
+      "name": "Test Veg b0044490"
+    }
+  ],
+  "testCategoriesList": [
+    {
+      "id": "596e2cce-f3af-45ff-b1ce-b6da15221462",
+      "name": "Test Cat d4395e8f"
+    },
+    {
+      "id": "22108f8d-6473-488c-8df2-c02817e07caa",
+      "name": "Test Cat a1363ee3"
+    },
+    {
+      "id": "eca4670c-8d44-4f45-9624-6f6e15dc9bab",
+      "name": "Test Cat 62dcea67"
+    },
+    {
+      "id": "b7984ffe-8662-4207-8a30-53bd2b1f5106",
+      "name": "Test Cat 5f61d05a"
+    },
+    {
+      "id": "4d504997-3b40-444f-8558-74c0eff222ab",
+      "name": "Test Cat afd951c8"
+    },
+    {
+      "id": "69e5038a-411a-48bd-acc4-a4ae13a3a323",
+      "name": "Leafy Vegetables 86039"
+    },
+    {
+      "id": "1a727af5-195b-47a3-8f16-56770a3a7b07",
+      "name": "Nightshades Test 86500"
+    },
+    {
+      "id": "0fcf3e3e-ef61-4928-bb40-008ddfdc671e",
+      "name": "Leafy Vegetables 35651"
+    },
+    {
+      "id": "9255033b-d54e-4012-ba12-03798d0f8959",
+      "name": "Nightshades Test 36076"
+    },
+    {
+      "id": "0129daed-f2d3-4b48-bd8f-145ce8feedf2",
+      "name": "Test Cat 81d08997"
+    },
+    {
+      "id": "90bb1e68-24c7-4d10-8ed0-8f5c86472b03",
+      "name": "Leafy Vegetables 61197"
+    },
+    {
+      "id": "7de00cce-8722-452a-b7a8-7502ffa77267",
+      "name": "Nightshades Test 62337"
+    },
+    {
+      "id": "2af870b9-ff68-468d-9016-7842af498b61",
+      "name": "Test Cat ad13d22a"
+    },
+    {
+      "id": "07f7dcd7-1d86-4dfb-b38f-9b88ca9bf6ae",
+      "name": "Leafy Vegetables 79849"
+    },
+    {
+      "id": "9345da51-c46f-4cd5-b08b-e0de57da21ab",
+      "name": "Nightshades Test 80839"
+    },
+    {
+      "id": "2b0d0425-5a51-4325-9bc8-11241a8b48ee",
+      "name": "Test Cat df02ae0d"
+    },
+    {
+      "id": "48a5fef8-96c5-42ae-b52e-6fbf288566d2",
+      "name": "P6 Cat 320055"
+    },
+    {
+      "id": "cc630f33-5a57-4080-8d96-0ff501120d74",
+      "name": "Leafy Vegetables 19549"
+    },
+    {
+      "id": "9b61ed1c-3467-405d-ad4b-aa014e891ac5",
+      "name": "Nightshades Test 20838"
+    },
+    {
+      "id": "359b6742-28fc-4e7a-9446-4cf9289706f8",
+      "name": "Test Cat 54be890c"
+    },
+    {
+      "id": "bbd7ba57-3df2-43ea-97f8-ca8eba789987",
+      "name": "P7 Cat 147292"
+    },
+    {
+      "id": "1d09aea3-7daf-45bd-a9fe-a1967b6afe22",
+      "name": "P6 Cat 147297"
+    },
+    {
+      "id": "ef7cfa21-d403-400a-899a-715b128cd3da",
+      "name": "Leafy Vegetables 46839"
+    },
+    {
+      "id": "debcaaa3-3389-43a0-b006-9babc2b07635",
+      "name": "Nightshades Test 48436"
+    },
+    {
+      "id": "1dc7f9d2-7766-47ed-9b3d-4f46e99143c5",
+      "name": "Test Cat 3f53a2b6"
+    },
+    {
+      "id": "4fcc3d4f-5444-40ac-bf2d-409b6ce4c1c2",
+      "name": "P8 Cat 490624"
+    },
+    {
+      "id": "989aa3c5-9b15-4c8b-b830-bd5a5899fd08",
+      "name": "P8 Cat 548153"
+    },
+    {
+      "id": "129f5b33-fc00-4bd9-b0ba-04d5a6fc16a5",
+      "name": "Test Cat 7bd5cd72"
+    },
+    {
+      "id": "90b5d1ee-25c7-47a5-98f9-9fd27f96d87f",
+      "name": "P6 Cat 578952"
+    },
+    {
+      "id": "18750ae6-6148-4601-b361-dd1156be42bd",
+      "name": "P8 Cat 578950"
+    },
+    {
+      "id": "d0997464-bab6-4386-8aa9-7e2b7bf77286",
+      "name": "P7 Cat 578933"
+    },
+    {
+      "id": "43d43be8-76b3-4c27-9245-5c0ead3ad87a",
+      "name": "Leafy Vegetables 78351"
+    },
+    {
+      "id": "4d6e73bf-5178-4a45-9a30-d1cd6680f264",
+      "name": "Nightshades Test 80030"
+    },
+    {
+      "id": "a859925a-0a12-4fc7-a75f-619cf123f456",
+      "name": "P8 Cat 965335"
+    },
+    {
+      "id": "1d9f06d6-c427-4892-a6d6-e287f19cec58",
+      "name": "P8 Cat 001644"
+    },
+    {
+      "id": "81ef47a1-f5bd-4333-addd-692926c5a536",
+      "name": "P9 Cat 434558"
+    },
+    {
+      "id": "0829008b-5a48-45e8-8d49-a96be8f567a4",
+      "name": "Test Cat 883e6077"
+    },
+    {
+      "id": "fe25d46d-e0f8-4958-870a-f69e3983fdd5",
+      "name": "P6 Cat 457743"
+    },
+    {
+      "id": "d1693a8f-fb9c-4702-8c99-c3a9abe5fc60",
+      "name": "P9 Cat 457708"
+    },
+    {
+      "id": "5407141c-5d01-4a9b-bfbc-7786d8f8ddb5",
+      "name": "P7 Cat 457657"
+    },
+    {
+      "id": "5486c262-4491-400b-bd12-2c15e244e432",
+      "name": "P8 Cat 457847"
+    },
+    {
+      "id": "c2cf411e-9cca-4c69-8da7-b09d549d2c2d",
+      "name": "Leafy Vegetables 57290"
+    },
+    {
+      "id": "7a621d6c-76a3-4981-9724-7c638538a711",
+      "name": "Nightshades Test 58511"
+    },
+    {
+      "id": "d5e53083-4bcb-46cb-a85e-901fd9f98caa",
+      "name": "Test Cat 236d8561"
+    },
+    {
+      "id": "4da93ed9-ef0b-4bf0-b1ee-98c7ece1be36",
+      "name": "P7 Cat 056896"
+    },
+    {
+      "id": "ec36aa2b-0613-40d6-b715-0ad83b4b1dbb",
+      "name": "P8 Cat 057045"
+    },
+    {
+      "id": "38ed95e7-1928-41f2-ad13-206dc292bf45",
+      "name": "P9 Cat 057140"
+    },
+    {
+      "id": "b6db444c-02d2-40e7-a2e3-0bad9656b735",
+      "name": "P6 Cat 057207"
+    },
+    {
+      "id": "66e6ebb8-6ee4-4664-a50c-3f019f5a3e87",
+      "name": "Leafy Vegetables 56546"
+    },
+    {
+      "id": "988e0c6f-326a-4054-8032-67a560cb7d3b",
+      "name": "Nightshades Test 57935"
+    },
+    {
+      "id": "749b73b8-dede-4de6-acd7-8e3d22fdda32",
+      "name": "P9 Cat 149815"
+    },
+    {
+      "id": "8494b130-c3c0-465f-aa3b-5cfd0c2edd65",
+      "name": "P6 Cat 149920"
+    },
+    {
+      "id": "ed34fc9d-74ad-4fee-b75c-ed167a00c5a9",
+      "name": "P7 Cat 149850"
+    },
+    {
+      "id": "e7e5c200-908c-4341-a628-c57c69187bef",
+      "name": "P8 Cat 149938"
+    },
+    {
+      "id": "d8a12ba9-1587-4890-9c77-48c512b18fb0",
+      "name": "Leafy Vegetables 49411"
+    },
+    {
+      "id": "e5ea6d9a-8719-4054-9ddc-888c81219f55",
+      "name": "Nightshades Test 50774"
+    },
+    {
+      "id": "da0c29c4-cfa4-4c1d-a7b4-689b174552fc",
+      "name": "Test Cat 3c8e7990"
+    },
+    {
+      "id": "d07435c6-c39c-462b-b63a-373a25f82423",
+      "name": "Test Cat 05cbc7e7"
+    },
+    {
+      "id": "84de9b9b-3869-427f-9645-5884adbcde8e",
+      "name": "P6 Cat 884793"
+    },
+    {
+      "id": "7c59286a-7fa7-4c93-8ed7-de04337c7a30",
+      "name": "P7 Cat 884911"
+    },
+    {
+      "id": "4abdaede-2da3-4caf-90a1-096fc5752d33",
+      "name": "P9 Cat 884830"
+    },
+    {
+      "id": "297ebd53-05dc-4369-bcae-5987d791346f",
+      "name": "P8 Cat 885033"
+    },
+    {
+      "id": "d193d9da-e72c-4717-b666-f8c8b4ad319c",
+      "name": "Leafy Vegetables 84299"
+    },
+    {
+      "id": "c434a792-3aa1-4dc4-808e-833ca7b6f358",
+      "name": "Nightshades Test 85940"
+    },
+    {
+      "id": "f8fe1561-6c59-41c1-b448-638ed2c16885",
+      "name": "Test Cat 27726db9"
+    }
+  ],
+  "testSuppliersList": [
+    {
+      "id": "667dab85-e471-40b7-963b-ca9b9f69d959",
+      "code": "SUP_6040",
+      "name": "Wholesale Farm 86040"
+    },
+    {
+      "id": "9bd6d112-f9dc-49e5-a6e6-3921ea587251",
+      "code": "SUP_5652",
+      "name": "Wholesale Farm 35652"
+    },
+    {
+      "id": "1787d763-a976-4ad5-af22-7436569e4c9d",
+      "code": "SUP_1198",
+      "name": "Wholesale Farm 61198"
+    },
+    {
+      "id": "21f75fe3-48af-49aa-a785-d5870e389cd0",
+      "code": "SUP_9851",
+      "name": "Wholesale Farm 79851"
+    },
+    {
+      "id": "7b2f438b-b66c-443a-9dc3-75fcaf18e38b",
+      "code": "SUP-P6-320055",
+      "name": "P6 Supplier 320055"
+    },
+    {
+      "id": "059e37ec-ce18-4525-85dd-20e62290b384",
+      "code": "SUP_9551",
+      "name": "Wholesale Farm 19551"
+    },
+    {
+      "id": "ed47f187-3294-45a1-b1d7-3cce3e18f122",
+      "code": "SUP-P6-147297",
+      "name": "P6 Supplier 147297"
+    },
+    {
+      "id": "99b26dd7-5e84-4d24-9397-c5a162e66a23",
+      "code": "SUP_6841",
+      "name": "Wholesale Farm 46841"
+    },
+    {
+      "id": "ad7f1acd-6d1d-4d6a-8adf-04d201609e51",
+      "code": "SUP-P6-578952",
+      "name": "P6 Supplier 578952"
+    },
+    {
+      "id": "800eb2e7-5888-4812-9a1a-e03f04b60dd6",
+      "code": "SUP_8354",
+      "name": "Wholesale Farm 78354"
+    },
+    {
+      "id": "f8aaa2b0-8e94-471d-870d-31331a4aa6a0",
+      "code": "SUP-P6-457743",
+      "name": "P6 Supplier 457743"
+    },
+    {
+      "id": "402926f0-3ed9-4195-8528-1bbccd794718",
+      "code": "SUP_7292",
+      "name": "Wholesale Farm 57292"
+    },
+    {
+      "id": "e6fd0824-570a-44c1-a72a-e2deac2b726d",
+      "code": "SUP-P6-057207",
+      "name": "P6 Supplier 057207"
+    },
+    {
+      "id": "21edcbca-2ef0-497c-82d7-7a76d95dcda3",
+      "code": "SUP_6547",
+      "name": "Wholesale Farm 56548"
+    },
+    {
+      "id": "d426cfeb-65d3-416a-96ff-2672efcb4df7",
+      "code": "SUP-P6-149920",
+      "name": "P6 Supplier 149920"
+    },
+    {
+      "id": "4b6fb98a-70c3-4ecd-85d5-0a882af2e00e",
+      "code": "SUP_9413",
+      "name": "Wholesale Farm 49413"
+    },
+    {
+      "id": "22035f63-7df1-4e25-863c-e6f99337e141",
+      "code": "SUP-P6-884793",
+      "name": "P6 Supplier 884793"
+    },
+    {
+      "id": "476486fc-f531-4b3b-8474-6dcb1d67a58c",
+      "code": "SUP_4300",
+      "name": "Wholesale Farm 84300"
+    }
+  ],
+  "testUsersList": [
+    {
+      "id": "3ba6cc37-9915-4640-a007-c68ff4857d90",
+      "username": "test_user_beeb9e64",
+      "role": "ADMIN"
+    },
+    {
+      "id": "d6eaff7f-eefa-4144-b048-5bf65d0e39e8",
+      "username": "test_user_18bc6b44",
+      "role": "ADMIN"
+    },
+    {
+      "id": "dc988276-3f92-4ee0-826c-00bc1c8bdea7",
+      "username": "weigher_test_803786",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "27c9cdad-0559-4e23-a934-b0eb75dd41a2",
+      "username": "cashier_test_692528",
+      "role": "CASHIER"
+    },
+    {
+      "id": "9f65b5d9-9d85-41dc-ba61-78adb50d5aff",
+      "username": "admin_test_692528",
+      "role": "ADMIN"
+    },
+    {
+      "id": "6cc205cb-b46f-4175-9732-1677b3ccc68e",
+      "username": "admin_test_022961",
+      "role": "ADMIN"
+    },
+    {
+      "id": "a3fdac2f-3409-4019-97a1-d5eefac3184c",
+      "username": "lock_test_1792468693768",
+      "role": "CASHIER"
+    },
+    {
+      "id": "8bcf2919-6801-421a-acfc-dfc53e85db81",
+      "username": "weigher_test_692528",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "c4d5e40a-1ac8-449f-a2d9-92319886c803",
+      "username": "test_user_09ab7047",
+      "role": "ADMIN"
+    },
+    {
+      "id": "cdedeabe-a476-42d7-8f2a-c42f08c100d5",
+      "username": "cashier_test_889296",
+      "role": "CASHIER"
+    },
+    {
+      "id": "31c15b2d-860c-46e0-82e2-29cbbd913f3f",
+      "username": "cashier_test_803786",
+      "role": "CASHIER"
+    },
+    {
+      "id": "99b02142-5887-48fb-9bac-79111fd086a5",
+      "username": "cashier_test_022961",
+      "role": "CASHIER"
+    },
+    {
+      "id": "e0756222-0746-4904-8484-a94a8ebe21b2",
+      "username": "weigher_test_022961",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "afa7c5fc-47b3-4dfc-a2d4-ef0025ae8f6c",
+      "username": "lock_test_1792468804892",
+      "role": "CASHIER"
+    },
+    {
+      "id": "fe0abf60-cebf-49d3-a80a-9f571925ce3b",
+      "username": "admin_test_803786",
+      "role": "ADMIN"
+    },
+    {
+      "id": "2759cb95-edf5-41f6-a3d0-8e04183343fd",
+      "username": "lock_test_1792468890366",
+      "role": "CASHIER"
+    },
+    {
+      "id": "3afbe6e7-e961-4c18-87bf-5526e8c01a40",
+      "username": "victim_1792468891970",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "34efd4ad-dd1c-4072-9e58-49be2a7733b7",
+      "username": "admin_test_889296",
+      "role": "ADMIN"
+    },
+    {
+      "id": "3bcae394-bf21-47e1-951a-1b0673c78de4",
+      "username": "lock_test_1792469024026",
+      "role": "CASHIER"
+    },
+    {
+      "id": "721e89f5-67f9-427d-b9f3-4558277a767d",
+      "username": "weigher_test_889296",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "070d9d26-3ea8-4bae-8101-588485fc5601",
+      "username": "test_user_3b4775b2",
+      "role": "ADMIN"
+    },
+    {
+      "id": "500d784a-49fd-43dc-a4b2-c905f7e79459",
+      "username": "test_user_799c6326",
+      "role": "ADMIN"
+    },
+    {
+      "id": "61236352-1055-4936-a34a-793d65b0778e",
+      "username": "weigher_test_569504",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "66f3d77e-a805-4664-922c-c0ae362e9c6f",
+      "username": "victim_1792469025698",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "6f82cbb2-5d53-4379-be6d-c18bbc06df19",
+      "username": "admin_p5_735806",
+      "role": "ADMIN"
+    },
+    {
+      "id": "df9d6e55-03ca-4c82-8b60-cac714fe6aee",
+      "username": "cashier_test_569504",
+      "role": "CASHIER"
+    },
+    {
+      "id": "0d790ef0-1d91-4900-803b-5711c7d1e69b",
+      "username": "admin_p5_686219",
+      "role": "ADMIN"
+    },
+    {
+      "id": "f835b00c-876f-47e5-be72-ddf5ff5f16b8",
+      "username": "victim_1792474572283",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "7b46c4a2-91c1-4982-89e9-6e993720e9fa",
+      "username": "admin_test_569504",
+      "role": "ADMIN"
+    },
+    {
+      "id": "86188826-a32f-4118-98cb-b7b857c2c64d",
+      "username": "lock_test_1792474570628",
+      "role": "CASHIER"
+    },
+    {
+      "id": "fec94d5e-ae30-4e63-af76-656728aab719",
+      "username": "weigher_p5_686219",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "6fbfde11-522f-4660-b47b-dfa793f87ee4",
+      "username": "weigher_p5_735806",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "2bf54473-535a-4d43-bd1c-a5dba8fac5c1",
+      "username": "cashier_p5_686219",
+      "role": "CASHIER"
+    },
+    {
+      "id": "5d2c672e-ae22-498c-9335-35d2aeba12de",
+      "username": "cashier_p5_735806",
+      "role": "CASHIER"
+    },
+    {
+      "id": "e2a97ba9-ef90-48cf-b962-328d401327d6",
+      "username": "test_user_b29fa845",
+      "role": "ADMIN"
+    },
+    {
+      "id": "abb50762-ab04-44ce-a82f-415f64f3f996",
+      "username": "admin_p5_761700",
+      "role": "ADMIN"
+    },
+    {
+      "id": "8dabdfcb-d84b-44dc-930b-b62023b8206d",
+      "username": "weigher_p5_761700",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "7b45b5e7-994f-49b2-84f1-7423d05e298f",
+      "username": "cashier_p5_761700",
+      "role": "CASHIER"
+    },
+    {
+      "id": "71d71a38-a157-4f5b-8058-118dbdd53268",
+      "username": "cashier_test_761701",
+      "role": "CASHIER"
+    },
+    {
+      "id": "def3643b-7453-43ed-81ff-af8be10656e7",
+      "username": "victim_1795435324015",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "15eee4e9-657b-4fb1-9dd6-c2488c6d6f18",
+      "username": "admin_test_320052",
+      "role": "ADMIN"
+    },
+    {
+      "id": "ac0518d4-eb54-4f0f-a541-f3551b8faf45",
+      "username": "lock_test_1795434481553",
+      "role": "CASHIER"
+    },
+    {
+      "id": "b92338dd-bf6e-4e37-93a8-df3bf4aa9d3a",
+      "username": "cashier_test_320052",
+      "role": "CASHIER"
+    },
+    {
+      "id": "32f6d3c7-1734-4b4f-bed6-25a6e87c7ff9",
+      "username": "lock_test_1795428763720",
+      "role": "CASHIER"
+    },
+    {
+      "id": "fed2fa6a-496a-4136-a5a3-6b672cfa95ed",
+      "username": "victim_1795428766535",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "9d50af21-7cd1-4924-b3dd-10a05e4fff45",
+      "username": "admin_test_761701",
+      "role": "ADMIN"
+    },
+    {
+      "id": "900d1e83-6536-407f-9cbe-cf7771dc4ab0",
+      "username": "victim_1795434483114",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "b6813a44-63ac-42e2-9ec3-ce35b76a99f0",
+      "username": "weigher_test_761701",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "3e28ee08-b644-448f-b656-230e0d998308",
+      "username": "test_user_03d27e4f",
+      "role": "ADMIN"
+    },
+    {
+      "id": "37a74329-ac8a-40b8-bc88-a7ca6d4f7d73",
+      "username": "admin_p5_480191",
+      "role": "ADMIN"
+    },
+    {
+      "id": "bb6c2a34-d0b3-4dda-9f31-b9c894fb80a0",
+      "username": "weigher_p5_480191",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "162ff66f-f5f2-40a9-a1bc-cf5ac6094488",
+      "username": "cashier_p5_480191",
+      "role": "CASHIER"
+    },
+    {
+      "id": "76ce3dfa-7864-467e-b583-ece8f5a5413c",
+      "username": "admin_test_480195",
+      "role": "ADMIN"
+    },
+    {
+      "id": "0531457b-1d1e-4a53-a5fd-322d6695fc3a",
+      "username": "admin_p7_147292",
+      "role": "ADMIN"
+    },
+    {
+      "id": "b47d1edc-a93b-4bfd-91a8-0d9daaa6e23e",
+      "username": "cashier_test_480195",
+      "role": "CASHIER"
+    },
+    {
+      "id": "08864498-e8bd-4693-acaf-211fd0406cb2",
+      "username": "admin_p5_147343",
+      "role": "ADMIN"
+    },
+    {
+      "id": "a0f881a1-7cd4-4de8-8334-0db1539ccc79",
+      "username": "weigher_test_480195",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "38dcb3b5-cadd-49fa-a54a-2a5bdcda0284",
+      "username": "test_user_8e449fc2",
+      "role": "ADMIN"
+    },
+    {
+      "id": "cf0cfa0b-dbfa-41c1-9c80-390fb7f378a5",
+      "username": "admin_p5_320043",
+      "role": "ADMIN"
+    },
+    {
+      "id": "6c6fb566-0179-48fa-9063-d13358189a35",
+      "username": "admin_p6_320055",
+      "role": "ADMIN"
+    },
+    {
+      "id": "16500c47-5d21-43b6-aa5e-26ad69f81bb6",
+      "username": "weigher_p5_320043",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "5ffe36ce-4853-41c8-90fe-c98f1138e7fb",
+      "username": "cashier_p5_320043",
+      "role": "CASHIER"
+    },
+    {
+      "id": "dff2b6f0-977a-48a5-8b33-97ce70ca89d8",
+      "username": "weigher_p6_320055",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "567f7131-c267-4b53-a854-79630f123894",
+      "username": "cashier_p6_320055",
+      "role": "CASHIER"
+    },
+    {
+      "id": "f3a57bb4-c7eb-46cc-a121-e32d8dd4f920",
+      "username": "weigher_test_320052",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "f507b2af-7799-4d64-8c08-8d7dbad913d9",
+      "username": "test_user_7b02e6ef",
+      "role": "ADMIN"
+    },
+    {
+      "id": "caf55579-c5e7-4dca-9b00-9ba59b804a6c",
+      "username": "lock_test_1795435321943",
+      "role": "CASHIER"
+    },
+    {
+      "id": "44b7614e-4bd0-4479-baa6-57a3f56a147b",
+      "username": "weigher1_p7_147292",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "a78ffaaf-3f98-456d-89c7-19d1cf502d48",
+      "username": "weigher_p5_147343",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "9a6e79d6-c4c0-4c69-a513-06d6d8afb395",
+      "username": "weigher2_p7_147292",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "565f9746-013a-41c5-9bb9-eff9253dbb11",
+      "username": "admin_p6_147297",
+      "role": "ADMIN"
+    },
+    {
+      "id": "183eb3e8-8b86-45e6-9cbb-ef489fdefd80",
+      "username": "cashier_p5_147343",
+      "role": "CASHIER"
+    },
+    {
+      "id": "96ed3681-17e7-4ed1-a15e-0df67508c291",
+      "username": "cashier_p7_147292",
+      "role": "CASHIER"
+    },
+    {
+      "id": "ded7e527-1ed2-4579-8c51-1eb2bcc7dbd8",
+      "username": "weigher_p6_147297",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "01b5b1fb-e402-43fc-8323-6dcc0afe1788",
+      "username": "cashier_p6_147297",
+      "role": "CASHIER"
+    },
+    {
+      "id": "d37e261d-56e4-4d63-97e4-6bb48916e7db",
+      "username": "cashier_test_147434",
+      "role": "CASHIER"
+    },
+    {
+      "id": "e468ff7c-0f3f-449a-9d67-5c66ad073f17",
+      "username": "lock_test_1795437149923",
+      "role": "CASHIER"
+    },
+    {
+      "id": "8a6b0800-73a2-4d11-812d-706a7240c7a6",
+      "username": "victim_1795437152279",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "7c5b041b-49ad-4b0a-97ff-78bdcd295714",
+      "username": "admin_test_147434",
+      "role": "ADMIN"
+    },
+    {
+      "id": "38056c82-2a3a-4b35-80e7-4da9ec26035c",
+      "username": "weigher_test_147434",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "fe92a566-f81e-4f79-a944-2363a85b5a5b",
+      "username": "test_user_69482d10",
+      "role": "ADMIN"
+    },
+    {
+      "id": "4610d070-9a38-4e25-8a70-3960025bcaa8",
+      "username": "admin_p8_490624",
+      "role": "ADMIN"
+    },
+    {
+      "id": "d1a59729-d218-42bd-ba1e-823e1b8b45be",
+      "username": "cashier1_p8_490624",
+      "role": "CASHIER"
+    },
+    {
+      "id": "083a7129-dd02-46bc-8be2-41e9abf11726",
+      "username": "cashier2_p8_490624",
+      "role": "CASHIER"
+    },
+    {
+      "id": "73777f75-3d09-4be3-8f2d-d9328f05ae89",
+      "username": "weigher_p8_490624",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "7fde3c18-1ffd-45b3-96da-37072a0e3303",
+      "username": "admin_p8_548153",
+      "role": "ADMIN"
+    },
+    {
+      "id": "9f388838-25df-48fc-beea-ab1b1a7cf6b0",
+      "username": "cashier1_p8_548153",
+      "role": "CASHIER"
+    },
+    {
+      "id": "9645a255-cba6-4219-a9d8-18dda14dd916",
+      "username": "cashier2_p8_548153",
+      "role": "CASHIER"
+    },
+    {
+      "id": "c58dcb13-dc93-4957-a4a6-5b6b77af72e2",
+      "username": "weigher_p8_548153",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "bb2c0141-e0d0-4605-b431-cf1d8767586a",
+      "username": "test_user_f7e29a2d",
+      "role": "ADMIN"
+    },
+    {
+      "id": "9d02ef61-6852-4b4a-8184-c33ff65d0b75",
+      "username": "admin_p5_578909",
+      "role": "ADMIN"
+    },
+    {
+      "id": "724ba465-5566-4a0c-af19-8164e35da971",
+      "username": "admin_p6_578952",
+      "role": "ADMIN"
+    },
+    {
+      "id": "ccc139e8-2622-40e4-948a-ebed8a5212ac",
+      "username": "admin_p7_578933",
+      "role": "ADMIN"
+    },
+    {
+      "id": "9f453480-1265-432c-8a89-e28c52f6a72d",
+      "username": "admin_p8_578950",
+      "role": "ADMIN"
+    },
+    {
+      "id": "c938f915-2090-43e8-8954-d6522f9651ab",
+      "username": "weigher_p5_578909",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "112c2ad3-cddf-4eb1-bd1f-bee4bfa8f84e",
+      "username": "weigher1_p7_578933",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "46e8c575-502d-44bf-a4b8-f4a5ad30a630",
+      "username": "cashier1_p8_578950",
+      "role": "CASHIER"
+    },
+    {
+      "id": "46756714-1765-46ed-a539-9b24dc65f0a3",
+      "username": "cashier2_p8_578950",
+      "role": "CASHIER"
+    },
+    {
+      "id": "cc7a5a15-2dd7-4d43-81e0-0e4f6f58f333",
+      "username": "weigher_p8_578950",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "fe7b49cf-55f3-4809-a213-8d7ecab88e19",
+      "username": "weigher_p6_578952",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "0860d8e9-49b1-421e-8b64-53b8292d8648",
+      "username": "cashier_p6_578952",
+      "role": "CASHIER"
+    },
+    {
+      "id": "0685a006-07f5-4df2-b82f-01f1e2be7c31",
+      "username": "weigher2_p7_578933",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "6eff5080-2eb5-4b93-8715-f071edf0d560",
+      "username": "cashier_p7_578933",
+      "role": "CASHIER"
+    },
+    {
+      "id": "0f0bccd5-f86c-4441-98a9-65d0d9188ad1",
+      "username": "cashier_p5_578909",
+      "role": "CASHIER"
+    },
+    {
+      "id": "e180a158-610e-4d45-be30-47e587a5fd51",
+      "username": "cashier_test_578911",
+      "role": "CASHIER"
+    },
+    {
+      "id": "a7e9cc8f-8d5e-409f-8ec6-2de90d87ae20",
+      "username": "lock_test_1795439581361",
+      "role": "CASHIER"
+    },
+    {
+      "id": "c6edc8f6-e93a-4b12-b1c0-6f5520f0e377",
+      "username": "victim_1795439583849",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "910576dd-056e-4a34-a676-ef17c2e670f9",
+      "username": "admin_test_578911",
+      "role": "ADMIN"
+    },
+    {
+      "id": "06d5d275-ac26-4b9f-a363-382e3a0a830e",
+      "username": "weigher_test_578911",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "2a06cb89-7740-4aa8-bee8-0bec855a070a",
+      "username": "admin_p8_965335",
+      "role": "ADMIN"
+    },
+    {
+      "id": "3dc217aa-6232-46e8-9681-5ec0d13b3598",
+      "username": "cashier1_p8_965335",
+      "role": "CASHIER"
+    },
+    {
+      "id": "ffa9dec5-5cf8-43fc-a65d-6c62a17bbe84",
+      "username": "cashier2_p8_965335",
+      "role": "CASHIER"
+    },
+    {
+      "id": "e728b6e0-4193-4ad3-ae85-9fc2b16ed05b",
+      "username": "weigher_p8_965335",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "128b7601-601e-4eec-bafc-8ef1d16fbfab",
+      "username": "admin_p8_001644",
+      "role": "ADMIN"
+    },
+    {
+      "id": "53246500-cb8c-42d2-aa12-fe68648390a1",
+      "username": "cashier1_p8_001644",
+      "role": "CASHIER"
+    },
+    {
+      "id": "316c9862-5afe-4999-ab6a-e62c9a2738da",
+      "username": "cashier2_p8_001644",
+      "role": "CASHIER"
+    },
+    {
+      "id": "302d6068-a05d-4084-a776-fbaad3d36318",
+      "username": "weigher_p8_001644",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "79b7560e-ff3a-447a-a200-914d033f1321",
+      "username": "admin_p9_434558",
+      "role": "ADMIN"
+    },
+    {
+      "id": "fc9c81c0-4e65-440b-b72f-7c2c5998712e",
+      "username": "weigher_p9_434558",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "d3ad4404-30e5-463c-95e8-b4df8168636b",
+      "username": "cashier_p9_434558",
+      "role": "CASHIER"
+    },
+    {
+      "id": "b792c33b-cfd6-4452-b2bf-2309c033576b",
+      "username": "test_user_d10b958e",
+      "role": "ADMIN"
+    },
+    {
+      "id": "aced0585-f5ee-40d0-9630-6d5caa42b481",
+      "username": "admin_p7_457657",
+      "role": "ADMIN"
+    },
+    {
+      "id": "c48dc42b-5c32-458b-bbb3-7785e1db127f",
+      "username": "admin_p6_457743",
+      "role": "ADMIN"
+    },
+    {
+      "id": "b9a3361b-8b20-4ad4-87b1-b4321fb828ae",
+      "username": "weigher1_p7_457657",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "130e5a8a-4357-4577-846f-ea7669ca45b5",
+      "username": "admin_p9_457708",
+      "role": "ADMIN"
+    },
+    {
+      "id": "d62cff9d-8994-4696-9160-3c1eebf92f60",
+      "username": "weigher_p6_457743",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "330b3053-5d0c-4685-ad9a-694420250661",
+      "username": "cashier_p6_457743",
+      "role": "CASHIER"
+    },
+    {
+      "id": "044ab63c-46ea-4d6b-a0ec-2c61ed5f2ee7",
+      "username": "weigher2_p7_457657",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "2b86ac49-0ae9-4007-a893-65a4ff64fc4d",
+      "username": "admin_p5_457710",
+      "role": "ADMIN"
+    },
+    {
+      "id": "fcdd9824-d6aa-402a-b966-8565e4da1d57",
+      "username": "cashier_p7_457657",
+      "role": "CASHIER"
+    },
+    {
+      "id": "36e0162b-0a9a-405f-95bd-5717f9c39a08",
+      "username": "weigher_p5_457710",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "a4c9dfae-e3bf-4abd-9846-a7ea67d0354a",
+      "username": "cashier_p5_457710",
+      "role": "CASHIER"
+    },
+    {
+      "id": "e5fb502e-b3fe-4c25-96e2-49fcdac77ca3",
+      "username": "weigher_p9_457708",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "37b479c3-9547-4458-80cc-70ed317546a5",
+      "username": "cashier_p9_457708",
+      "role": "CASHIER"
+    },
+    {
+      "id": "8f0bb0ab-f95e-4344-a7ff-cc695c0bdc94",
+      "username": "admin_p8_457847",
+      "role": "ADMIN"
+    },
+    {
+      "id": "08dc7991-2e2c-4618-9fa9-3782cdc1e258",
+      "username": "cashier1_p8_457847",
+      "role": "CASHIER"
+    },
+    {
+      "id": "633b30fd-d1e9-4a50-8eb4-f9ec65437803",
+      "username": "cashier2_p8_457847",
+      "role": "CASHIER"
+    },
+    {
+      "id": "b341cec9-d6d6-4b2b-be5e-0adbb446f010",
+      "username": "weigher_p8_457847",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "51567a2d-a9e0-4185-8646-0f98a0f0b646",
+      "username": "cashier2_p8_057045",
+      "role": "CASHIER"
+    },
+    {
+      "id": "e5dff263-0e10-436b-9114-09d9b6d4c0f8",
+      "username": "admin_p9_057140",
+      "role": "ADMIN"
+    },
+    {
+      "id": "8eaa58a2-594e-4268-94a5-03fb8d7bbac3",
+      "username": "cashier_test_457743",
+      "role": "CASHIER"
+    },
+    {
+      "id": "ae8275e1-fe44-49cd-80dc-21b057f22a17",
+      "username": "weigher_p8_057045",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "4c542eb4-6f36-423b-845c-76ce50515004",
+      "username": "weigher_p9_057140",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "30dce753-59a9-46eb-83fa-2c2d617be503",
+      "username": "admin_p6_057207",
+      "role": "ADMIN"
+    },
+    {
+      "id": "c020889e-cc94-4880-8bdb-b605dba6966f",
+      "username": "cashier_p9_057140",
+      "role": "CASHIER"
+    },
+    {
+      "id": "2c2fde9b-e34a-4fcd-9b1c-0459868d9755",
+      "username": "weigher_p6_057207",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "40eb137a-e980-4682-a5ba-f2a7cb3d358d",
+      "username": "cashier_p6_057207",
+      "role": "CASHIER"
+    },
+    {
+      "id": "4a2b2e75-a229-4ad2-8b18-01b07934f221",
+      "username": "lock_test_1795503459623",
+      "role": "CASHIER"
+    },
+    {
+      "id": "fd6f1b12-d875-4fe7-8cd8-f2c2f0eb91dc",
+      "username": "victim_1795503461292",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "116f8cee-df48-475d-b897-5bc9a039760e",
+      "username": "admin_test_457743",
+      "role": "ADMIN"
+    },
+    {
+      "id": "0f50a8cb-3ed9-4971-b1f3-bcef36cb08fc",
+      "username": "weigher_test_457743",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "9c6f883d-0451-4dff-9ae3-1ed678c09513",
+      "username": "test_user_0d0f2b1b",
+      "role": "ADMIN"
+    },
+    {
+      "id": "2a68c2d9-818d-4369-8b64-88b58869ab93",
+      "username": "admin_p7_056896",
+      "role": "ADMIN"
+    },
+    {
+      "id": "24ec3daa-8686-433a-b910-49ba154a5e40",
+      "username": "weigher1_p7_056896",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "7c3d088a-4244-4f5a-9392-c1fd7402880b",
+      "username": "weigher2_p7_056896",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "a0293312-aa5b-4f6a-9b69-7db2986ccd68",
+      "username": "admin_p5_056988",
+      "role": "ADMIN"
+    },
+    {
+      "id": "3975759e-de69-4ea2-86b9-00ef7342e205",
+      "username": "cashier_p7_056896",
+      "role": "CASHIER"
+    },
+    {
+      "id": "38a83a87-dac4-4d2e-afae-ea9526cdeb93",
+      "username": "weigher_p5_056988",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "25da83f4-c106-4940-acd9-23a1f209e67f",
+      "username": "admin_p8_057045",
+      "role": "ADMIN"
+    },
+    {
+      "id": "1a571206-e0d8-42ab-921e-7926f023142b",
+      "username": "cashier_p5_056988",
+      "role": "CASHIER"
+    },
+    {
+      "id": "cfb38b2d-02f4-439d-b49e-c50ea5a75af7",
+      "username": "cashier1_p8_057045",
+      "role": "CASHIER"
+    },
+    {
+      "id": "e933221c-5f0a-43af-9f66-ee60452d0755",
+      "username": "victim_1795504060845",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "53e18425-f840-4079-b2f5-90273ac93655",
+      "username": "cashier_test_057121",
+      "role": "CASHIER"
+    },
+    {
+      "id": "3e5aeabd-accc-4674-bf53-bea471e8a12f",
+      "username": "weigher_test_057121",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "44d00831-336c-4001-b9de-e31dd81c0043",
+      "username": "admin_p9_149815",
+      "role": "ADMIN"
+    },
+    {
+      "id": "e4fb6afe-3522-432a-a698-d848a67f8f04",
+      "username": "lock_test_1795504059250",
+      "role": "CASHIER"
+    },
+    {
+      "id": "4831fdc5-84e0-43b0-a914-a9e62db66e19",
+      "username": "admin_test_057121",
+      "role": "ADMIN"
+    },
+    {
+      "id": "cfda598f-d411-4430-97a4-0fa198343927",
+      "username": "admin_p6_149920",
+      "role": "ADMIN"
+    },
+    {
+      "id": "e21d7100-4add-415d-beb8-93e7e6682485",
+      "username": "weigher_p9_149815",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "f1aa576e-0a04-4abf-bba3-8d27e74ca083",
+      "username": "weigher_p6_149920",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "47bfcadc-14f5-491e-b663-6115996d525e",
+      "username": "admin_p7_149850",
+      "role": "ADMIN"
+    },
+    {
+      "id": "e86f091b-0cd9-4106-9e07-73b5a32bc4dd",
+      "username": "admin_p5_149890",
+      "role": "ADMIN"
+    },
+    {
+      "id": "d63a7bf3-9d8e-4242-b0fe-46787c05bba2",
+      "username": "weigher_p5_149890",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "f6c34c7a-5f1a-49da-933b-4a3b754d3c4a",
+      "username": "weigher1_p7_149850",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "2b9282a5-bee9-42c4-9274-67b75680df3f",
+      "username": "weigher2_p7_149850",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "ee17a894-b149-47db-af5a-d6067e68c1fc",
+      "username": "cashier_p5_149890",
+      "role": "CASHIER"
+    },
+    {
+      "id": "bfef8ca6-e90f-459f-b26a-9558e4d542f9",
+      "username": "cashier_p7_149850",
+      "role": "CASHIER"
+    },
+    {
+      "id": "9dd2d42f-f5da-460c-ac87-d978cd1c643e",
+      "username": "cashier_p9_149815",
+      "role": "CASHIER"
+    },
+    {
+      "id": "6aec43d2-fa03-4e9f-8059-b311ea06c274",
+      "username": "admin_p8_149938",
+      "role": "ADMIN"
+    },
+    {
+      "id": "55566226-a152-49f0-92f8-f502f0b584a2",
+      "username": "cashier1_p8_149938",
+      "role": "CASHIER"
+    },
+    {
+      "id": "f3fd9946-205c-4954-9a95-f857dcec8562",
+      "username": "cashier2_p8_149938",
+      "role": "CASHIER"
+    },
+    {
+      "id": "14207f7e-8e98-4731-a548-eaf9911e16ab",
+      "username": "weigher_p8_149938",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "75eabc3c-6452-4274-a031-0d299534d5d5",
+      "username": "cashier_p6_149920",
+      "role": "CASHIER"
+    },
+    {
+      "id": "4cf0c9e0-9957-416e-89b6-56559bd4c446",
+      "username": "admin_p10_884718",
+      "role": "ADMIN"
+    },
+    {
+      "id": "7297a476-a568-4211-8019-708577737eea",
+      "username": "weigher_p10_884718",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "fa636aa4-cfd9-47f4-a65a-0bef67d44d1c",
+      "username": "cashier_test_149815",
+      "role": "CASHIER"
+    },
+    {
+      "id": "57fd6586-2629-4c0b-9ce7-d7bec3fe7419",
+      "username": "admin_p7_884911",
+      "role": "ADMIN"
+    },
+    {
+      "id": "9b136d0a-62f5-40b9-bad8-a1fb1d3057be",
+      "username": "admin_p6_884793",
+      "role": "ADMIN"
+    },
+    {
+      "id": "93899d17-988b-436d-8ef1-b991ef3e4287",
+      "username": "cashier_p10_884718",
+      "role": "CASHIER"
+    },
+    {
+      "id": "c53f7e70-063d-4290-9420-8050ac9ce9bb",
+      "username": "admin_p5_884787",
+      "role": "ADMIN"
+    },
+    {
+      "id": "7e338ea8-8e4f-49dd-8cae-6da9144a1306",
+      "username": "weigher1_p7_884911",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "80f3179e-3122-47e6-a081-e2eff63a93de",
+      "username": "weigher_p6_884793",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "d3d62579-0158-4165-a267-e6b72673cbaf",
+      "username": "lock_test_1795504152069",
+      "role": "CASHIER"
+    },
+    {
+      "id": "396650fa-02c9-45b5-afc7-47b13b03362d",
+      "username": "weigher2_p7_884911",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "6bfb7780-dafa-412c-b1b8-1865c42d1f88",
+      "username": "victim_1795504153766",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "f44283d1-734e-4ec3-a3bb-8e64ab6a2a7d",
+      "username": "admin_test_149815",
+      "role": "ADMIN"
+    },
+    {
+      "id": "eb5151f0-401b-4943-a525-bc4fd79cd112",
+      "username": "cashier_p6_884793",
+      "role": "CASHIER"
+    },
+    {
+      "id": "538fde9a-b548-4cf1-bbbc-b74be4c4dabf",
+      "username": "weigher_test_149815",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "6b78a94d-ef24-4c51-9a07-dd7a0cdbfccd",
+      "username": "test_user_e0bef52b",
+      "role": "ADMIN"
+    },
+    {
+      "id": "026350b5-fe27-4607-a7d8-a8afc51ed7c8",
+      "username": "admin_p10_623066",
+      "role": "ADMIN"
+    },
+    {
+      "id": "11ee425b-e77b-4253-a0ae-e75272743975",
+      "username": "weigher_p10_623066",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "5694953e-4399-4f6c-8899-7db552eb31ba",
+      "username": "cashier_p10_623066",
+      "role": "CASHIER"
+    },
+    {
+      "id": "aa5646ea-def9-4915-9171-40f7ddf432a8",
+      "username": "admin_p10_695263",
+      "role": "ADMIN"
+    },
+    {
+      "id": "8798dffd-0d7a-4337-880c-98bd436de0a0",
+      "username": "weigher_p10_695263",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "3937f9a6-9e74-4bb0-8461-9d9110ad0062",
+      "username": "cashier_p10_695263",
+      "role": "CASHIER"
+    },
+    {
+      "id": "608a78aa-fb09-47d8-b70b-78efbfcb389a",
+      "username": "test_user_fdd6e652",
+      "role": "ADMIN"
+    },
+    {
+      "id": "2cb68727-f4a8-4db6-910e-6bafe2338255",
+      "username": "weigher_p5_884787",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "5ae8d757-b3ed-4d2d-bccd-8f47a8e39870",
+      "username": "admin_p8_885033",
+      "role": "ADMIN"
+    },
+    {
+      "id": "4fddb80a-7a1a-4d23-8ed1-9d1f6aacd041",
+      "username": "admin_p9_884830",
+      "role": "ADMIN"
+    },
+    {
+      "id": "b48f6d46-8362-4313-99eb-4bacac98d818",
+      "username": "cashier_p5_884787",
+      "role": "CASHIER"
+    },
+    {
+      "id": "5dd1852b-3c5c-4747-af0f-cc88273151c9",
+      "username": "cashier_p7_884911",
+      "role": "CASHIER"
+    },
+    {
+      "id": "77763a3e-2c73-4084-b5fe-98f85a7518f8",
+      "username": "cashier1_p8_885033",
+      "role": "CASHIER"
+    },
+    {
+      "id": "e9d2884c-cd1c-4793-960f-353cec060341",
+      "username": "weigher_p9_884830",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "89460626-15b6-45e4-89c0-3c37b2d1884a",
+      "username": "cashier2_p8_885033",
+      "role": "CASHIER"
+    },
+    {
+      "id": "76d880af-84c1-40cb-b8c1-85845afa0dfa",
+      "username": "cashier_p9_884830",
+      "role": "CASHIER"
+    },
+    {
+      "id": "b479c404-005d-4c76-9f3e-8892a5ab577e",
+      "username": "weigher_p8_885033",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "28f48706-92a3-4c64-9702-4ee33ffe0c21",
+      "username": "admin_test_884818",
+      "role": "ADMIN"
+    },
+    {
+      "id": "1eedfd1f-c438-4e62-bffe-17af97c0d8ea",
+      "username": "cashier_test_884818",
+      "role": "CASHIER"
+    },
+    {
+      "id": "4724ea18-b15c-4c16-8ae5-24f8fe27731a",
+      "username": "weigher_test_884818",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "94513707-d429-4f59-a8c6-500b35981aae",
+      "username": "lock_test_1795509887135",
+      "role": "CASHIER"
+    },
+    {
+      "id": "65983ce4-14fa-49f3-a42e-0519b532e589",
+      "username": "victim_1795509888622",
+      "role": "WEIGHER"
+    },
+    {
+      "id": "636364c2-8fdb-47cb-a19f-331d0320e7a0",
+      "username": "test_user_12d653c4",
+      "role": "ADMIN"
+    }
+  ]
+}
