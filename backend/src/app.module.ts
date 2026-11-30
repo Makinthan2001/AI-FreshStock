@@ -20,6 +20,8 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { MLClientModule } from './lib/ml-client/ml-client.module.js';
 import { ForecastsModule } from './modules/forecasts/forecasts.module.js';
+import { ReplenishmentModule } from './modules/replenishment/replenishment.module.js';
+import { SimulationModule } from './modules/simulation/simulation.module.js';
 import { ThrottlerBehindProxyGuard } from './common/guards/throttler-behind-proxy.guard.js';
 import { CsrfGuard } from './common/guards/csrf.guard.js';
 import { AuthGuard } from './common/guards/auth.guard.js';
@@ -55,6 +57,8 @@ import { RolesGuard } from './common/guards/roles.guard.js';
     ReportsModule,
     MLClientModule,
     ForecastsModule,
+    ReplenishmentModule,
+    SimulationModule,
   ],
   providers: [
     // 1. Rate limiting guard with proxy tracker support (ThrottlerBehindProxyGuard)

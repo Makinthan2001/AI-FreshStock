@@ -19,7 +19,7 @@ AI FreshStock follows a strict phase-by-phase development discipline. Each phase
 | **8** | Cashier POS & Atomic Checkout | Scanning cart, idempotent payments, atomic FEFO deduction transaction | **COMPLETED** |
 | **9** | Wastage, Expiry, Alerts & Reports | Spoilage tracking, automated expiry notifications, safe CSV exports | **COMPLETED** |
 | **10** | Existing Dataset Integration & ML Service | Read-only dataset inspection, chronological splits, LightGBM/XGBoost, FastAPI | **COMPLETED** |
-| **11** | Smart Replenishment & Profit Simulation | Shelf-life-aware formula, deterministic purchasing strategy simulations (A–D) | Planned |
+| **11** | Smart Replenishment & Profit Simulation | Shelf-life-aware formula, deterministic purchasing strategy simulations (A–D) | **COMPLETED** |
 | **12** | Explainability & OpenAI Assistant | SHAP/fallback explanations, read-only AI assistant for backend metrics | Planned |
 | **13** | Integration Testing & Hardening | Full end-to-end abuse tests, concurrency race tests, dependency security audit | Planned |
 | **14** | Deployment & Documentation | Provider-neutral deployment scripts, user manual, demo runbook | Planned |
