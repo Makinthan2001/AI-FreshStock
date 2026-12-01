@@ -34,32 +34,49 @@ describe('LoginPage Form Component', () => {
     });
   });
 
-  it('renders login form with username, password, and submit button', () => {
+  it('renders clean login form with email, password, show/hide toggle, and no demo credentials', () => {
     render(<LoginPage />);
 
-    expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /show password/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /login/i })).toBeInTheDocument();
+
+    // Ensure no hardcoded demo credentials appear on the page
+    expect(screen.queryByText(/Standard Test Role Accounts/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Admin@FreshStock2026!/i)).not.toBeInTheDocument();
+  });
+
+  it('toggles password visibility when show/hide password button is clicked', () => {
+    render(<LoginPage />);
+
+    const passwordInput = screen.getByLabelText(/^password$/i) as HTMLInputElement;
+    expect(passwordInput.type).toBe('password');
+
+    fireEvent.click(screen.getByRole('button', { name: /show password/i }));
+    expect(passwordInput.type).toBe('text');
+
+    fireEvent.click(screen.getByRole('button', { name: /hide password/i }));
+    expect(passwordInput.type).toBe('password');
   });
 
   it('displays client-side validation errors when submitting empty form', async () => {
     render(<LoginPage />);
 
-    const submitBtn = screen.getByRole('button', { name: /sign in/i });
-    fireEvent.click(submitBtn);
+    fireEvent.click(screen.getByRole('button', { name: /login/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('Username is required')).toBeInTheDocument();
+      expect(screen.getByText('Email is required')).toBeInTheDocument();
       expect(screen.getByText('Password is required')).toBeInTheDocument();
     });
 
     expect(mockLogin).not.toHaveBeenCalled();
   });
 
-  it('submits form with entered values when valid', async () => {
+  it('submits form with entered email and password when valid', async () => {
     mockLogin.mockResolvedValueOnce({
       id: 'admin-1',
-      username: 'admin',
+      username: 'user@example.com',
       fullName: 'System Admin',
       role: 'ADMIN',
       isActive: true,
@@ -67,18 +84,18 @@ describe('LoginPage Form Component', () => {
 
     render(<LoginPage />);
 
-    const usernameInput = screen.getByLabelText(/username/i);
-    const passwordInput = screen.getByLabelText(/password/i);
-    const submitBtn = screen.getByRole('button', { name: /sign in/i });
-
-    fireEvent.change(usernameInput, { target: { value: 'admin' } });
-    fireEvent.change(passwordInput, { target: { value: 'AdminPass123!' } });
-    fireEvent.click(submitBtn);
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'user@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: 'TestSecretValue!1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /login/i }));
 
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith({
-        username: 'admin',
-        password: 'AdminPass123!',
+        username: 'user@example.com',
+        password: 'TestSecretValue!1',
       });
     });
   });
@@ -90,13 +107,13 @@ describe('LoginPage Form Component', () => {
 
     render(<LoginPage />);
 
-    const usernameInput = screen.getByLabelText(/username/i);
-    const passwordInput = screen.getByLabelText(/password/i);
-    const submitBtn = screen.getByRole('button', { name: /sign in/i });
-
-    fireEvent.change(usernameInput, { target: { value: 'admin' } });
-    fireEvent.change(passwordInput, { target: { value: 'WrongPassword' } });
-    fireEvent.click(submitBtn);
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'user@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: 'WrongPassword' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /login/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Invalid credentials.');
@@ -110,13 +127,13 @@ describe('LoginPage Form Component', () => {
 
     render(<LoginPage />);
 
-    const usernameInput = screen.getByLabelText(/username/i);
-    const passwordInput = screen.getByLabelText(/password/i);
-    const submitBtn = screen.getByRole('button', { name: /sign in/i });
-
-    fireEvent.change(usernameInput, { target: { value: 'admin' } });
-    fireEvent.change(passwordInput, { target: { value: 'Admin123!' } });
-    fireEvent.click(submitBtn);
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'user@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: 'SomePass123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /login/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
