@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import {
   MLBatchPredictResponse,
   MLEvaluationResponse,
+  MLExplainResponse,
+  MLGlobalExplainResponse,
   MLPredictRequest,
   MLPredictResponse,
 } from './interfaces/ml-client.interface.js';
@@ -149,6 +151,96 @@ export class MLClientService {
           'rolling_std_7',
           'rolling_mean_14',
           'rolling_mean_28',
+        ],
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * Explains a single day-ahead demand prediction using LightGBM TreeSHAP.
+   * Falls back gracefully if ML service is offline.
+   */
+  async explainPrediction(request: MLPredictRequest): Promise<MLExplainResponse> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+
+    try {
+      const res = await fetch(`${this.mlServiceUrl}/v1/explain`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Internal-Key': this.mlServiceKey,
+        },
+        body: JSON.stringify(request),
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        throw new Error(`ML Service responded with HTTP ${res.status}`);
+      }
+
+      return (await res.json()) as MLExplainResponse;
+    } catch (err: any) {
+      this.logger.warn(`ML explainability call failed (${err?.message}). Using fallback.`);
+      return {
+        productId: request.productId,
+        targetDate: request.targetDate,
+        forecastedQtyKg: 15.0,
+        baseValueKg: 15.0,
+        modelVersion: 'fallback-heuristic',
+        method: 'Heuristic Fallback (ML Service Unavailable)',
+        nonCausalNotice:
+          'Feature contributions are statistical model explanations, not proof of real-world causation.',
+        topFeatures: [
+          {
+            feature: 'rolling_mean_7',
+            label: '7-Day Average Sales',
+            value: 15.0,
+            contributionKg: 0,
+            direction: 'neutral',
+          },
+        ],
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * Retrieves global feature importance rankings from the ML service.
+   */
+  async getGlobalExplainability(): Promise<MLGlobalExplainResponse> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+
+    try {
+      const res = await fetch(`${this.mlServiceUrl}/v1/explain/global`, {
+        method: 'GET',
+        headers: {
+          'X-Internal-Key': this.mlServiceKey,
+        },
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        throw new Error(`ML Service responded with HTTP ${res.status}`);
+      }
+
+      return (await res.json()) as MLGlobalExplainResponse;
+    } catch (err: any) {
+      this.logger.warn(`Could not reach ML global explain endpoint: ${err?.message}`);
+      return {
+        modelVersion: 'fallback-heuristic',
+        method: 'Fallback Feature List',
+        nonCausalNotice:
+          'Feature rankings are statistical model explanations, not proof of real-world causation.',
+        features: [
+          { feature: 'rolling_mean_7', label: '7-Day Average Sales', importance: 100, sharePct: 40 },
+          { feature: 'lag_7', label: 'Sales Same Day Last Week (Lag 7)', importance: 75, sharePct: 30 },
+          { feature: 'lag_1', label: "Yesterday's Sales (Lag 1)", importance: 50, sharePct: 20 },
+          { feature: 'selling_price_per_kg', label: 'Selling Price (LKR/kg)', importance: 25, sharePct: 10 },
         ],
       };
     } finally {

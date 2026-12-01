@@ -5,6 +5,8 @@ from ..schemas import (
     BatchPredictRequest,
     BatchPredictResponse,
     EvaluationMetricsResponse,
+    ExplainResponse,
+    GlobalExplainResponse,
     HealthResponse,
     MetricDetails,
     PredictRequest,
@@ -109,3 +111,44 @@ async def get_evaluation_metrics():
         featureCount=meta.get("featureCount", len(FEATURE_COLUMNS)),
         features=meta.get("features", FEATURE_COLUMNS),
     )
+
+
+@router.post(
+    "/v1/explain",
+    response_model=ExplainResponse,
+    dependencies=[Depends(verify_internal_key)],
+)
+async def explain_prediction(request: PredictRequest):
+    """
+    Explains a single day-ahead demand prediction using LightGBM TreeSHAP feature contributions.
+    Labelled strictly non-causal (FR-056).
+    """
+    ms = ModelService.get_instance()
+    try:
+        return ms.explain_one(request)
+    except ValueError as ve:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Explainability failure: {str(e)}",
+        )
+
+
+@router.get(
+    "/v1/explain/global",
+    response_model=GlobalExplainResponse,
+    dependencies=[Depends(verify_internal_key)],
+)
+async def explain_global():
+    """
+    Returns global feature importance rankings for the trained demand model.
+    """
+    ms = ModelService.get_instance()
+    try:
+        return ms.get_global_importance()
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Global explainability failure: {str(e)}",
+        )

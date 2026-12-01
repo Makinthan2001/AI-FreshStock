@@ -46,3 +46,48 @@ export async function getForecastRuns(params?: QueryForecastRunsParams) {
 export async function getEvaluationMetrics() {
   return apiClient<ModelEvaluationMetrics>('/forecasts/evaluation');
 }
+
+export interface FeatureContributionItem {
+  feature: string;
+  label: string;
+  value: number;
+  contributionKg: number;
+  direction: 'positive' | 'negative' | 'neutral';
+}
+
+export interface ForecastExplainResponse {
+  dbProductId?: string;
+  productName?: string;
+  sku?: string;
+  mappedCode?: string | null;
+  productId: string;
+  targetDate: string;
+  forecastedQtyKg: number;
+  baseValueKg: number;
+  modelVersion: string;
+  method: string;
+  nonCausalNotice: string;
+  topFeatures: FeatureContributionItem[];
+}
+
+export interface GlobalExplainResponse {
+  modelVersion: string;
+  method: string;
+  nonCausalNotice: string;
+  features: Array<{
+    feature: string;
+    label: string;
+    importance: number;
+    sharePct: number;
+  }>;
+}
+
+export async function explainProductForecast(productId: string, targetDate?: string) {
+  return apiClient<ForecastExplainResponse>(`/forecasts/explain/${productId}`, {
+    params: targetDate ? { targetDate } : undefined,
+  });
+}
+
+export async function getGlobalExplainability() {
+  return apiClient<GlobalExplainResponse>('/forecasts/explain/global');
+}

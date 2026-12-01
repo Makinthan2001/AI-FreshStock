@@ -102,3 +102,44 @@ def test_evaluation_metrics_endpoint():
     ma_wape = data["baselineComparison"]["movingAverage7"]["wape"]
     assert lgb_wape < naive_wape, f"LightGBM ({lgb_wape}%) did not beat Seasonal Naive ({naive_wape}%)"
     assert lgb_wape < ma_wape, f"LightGBM ({lgb_wape}%) did not beat Moving Average ({ma_wape}%)"
+
+
+def test_explain_requires_internal_key():
+    """Explain endpoint must return 401 without valid X-Internal-Key."""
+    payload = {"productId": "P001", "targetDate": "2025-12-01"}
+    res = client.post("/v1/explain", json=payload)
+    assert res.status_code == 401
+
+
+def test_explain_single_prediction_success():
+    """Returns TreeSHAP feature contributions and non-causal notice."""
+    payload = {
+        "productId": "P001",
+        "targetDate": "2025-12-01",
+        "sellingPrice": 340.0,
+    }
+    res = client.post("/v1/explain", json=payload, headers=AUTH_HEADERS)
+    assert res.status_code == 200
+    data = res.json()
+
+    assert data["productId"] == "P001"
+    assert data["modelVersion"] == "v1.0.0-lgb"
+    assert "non-causal" in data["nonCausalNotice"].lower() or "causation" in data["nonCausalNotice"].lower()
+    assert len(data["topFeatures"]) > 0
+    first = data["topFeatures"][0]
+    assert "feature" in first
+    assert "label" in first
+    assert "contributionKg" in first
+    assert first["direction"] in ("positive", "negative", "neutral")
+
+
+def test_explain_global_importance_success():
+    """Returns normalized global feature importances."""
+    res = client.get("/v1/explain/global", headers=AUTH_HEADERS)
+    assert res.status_code == 200
+    data = res.json()
+
+    assert data["modelVersion"] == "v1.0.0-lgb"
+    assert len(data["features"]) == 24
+    total_share = sum(f["sharePct"] for f in data["features"])
+    assert 99.0 <= total_share <= 101.0

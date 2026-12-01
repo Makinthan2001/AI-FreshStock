@@ -257,4 +257,67 @@ export class ForecastsService {
   async getEvaluationReport() {
     return this.mlClientService.getEvaluation();
   }
+
+  /**
+   * Explains a day-ahead forecast for a specific DB product using TreeSHAP.
+   */
+  async explainProductForecast(productId: string, targetDate?: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+      include: { category: true },
+    });
+    if (!product) {
+      throw new NotFoundException(`Product with ID "${productId}" not found`);
+    }
+
+    let code: string | null = null;
+    const lower = product.name.toLowerCase();
+    for (const [key, val] of Object.entries(PRODUCT_NAME_MAP)) {
+      if (lower.includes(key)) {
+        code = val;
+        break;
+      }
+    }
+
+    if (!code) {
+      return {
+        productId: product.id,
+        productName: product.name,
+        sku: product.sku,
+        mappedCode: null,
+        targetDate: targetDate || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        forecastedQtyKg: 0,
+        baseValueKg: 0,
+        modelVersion: 'unmapped',
+        method: 'Not Mapped to Canonical ML Dataset',
+        nonCausalNotice:
+          'This product is outside the 15 canonical ML dataset vegetables and has no ML model explanation.',
+        topFeatures: [],
+      };
+    }
+
+    const targetDateStr =
+      targetDate || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+    const explain = await this.mlClientService.explainPrediction({
+      productId: code,
+      targetDate: targetDateStr,
+      sellingPrice: Number(product.sellingPrice),
+    });
+
+    return {
+      ...explain,
+      dbProductId: product.id,
+      productName: product.name,
+      sku: product.sku,
+      mappedCode: code,
+    };
+  }
+
+  /**
+   * Retrieves global feature importance rankings from the ML service.
+   */
+  async getGlobalExplainability() {
+    return this.mlClientService.getGlobalExplainability();
+  }
 }

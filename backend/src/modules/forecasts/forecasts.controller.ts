@@ -5,6 +5,8 @@ import {
   HttpCode,
   HttpStatus,
   Ip,
+  Param,
+  ParseUUIDPipe,
   Post,
   Query,
   Req,
@@ -53,5 +55,20 @@ export class ForecastsController {
   @Roles(Role.ADMIN)
   async getEvaluationMetrics() {
     return this.forecastsService.getEvaluationReport();
+  }
+
+  @Get('explain/global')
+  @Roles(Role.ADMIN)
+  async getGlobalExplainability() {
+    return this.forecastsService.getGlobalExplainability();
+  }
+
+  @Get('explain/:productId')
+  @Roles(Role.ADMIN)
+  async explainProductForecast(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Query('targetDate') targetDate?: string,
+  ) {
+    return this.forecastsService.explainProductForecast(productId, targetDate);
   }
 }

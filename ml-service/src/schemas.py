@@ -53,3 +53,36 @@ class EvaluationMetricsResponse(BaseModel):
     baselineComparison: Dict[str, MetricDetails]
     featureCount: int
     features: List[str]
+
+
+class FeatureContribution(BaseModel):
+    feature: str
+    label: str
+    value: float
+    contributionKg: float
+    direction: str
+
+
+class ExplainResponse(BaseModel):
+    productId: str
+    targetDate: str
+    forecastedQtyKg: float = Field(..., ge=0)
+    baseValueKg: float
+    modelVersion: str
+    method: str
+    nonCausalNotice: str
+    topFeatures: List[FeatureContribution]
+
+
+class GlobalFeatureImportanceItem(BaseModel):
+    feature: str
+    label: str
+    importance: float
+    sharePct: float
+
+
+class GlobalExplainResponse(BaseModel):
+    modelVersion: str
+    method: str
+    nonCausalNotice: str
+    features: List[GlobalFeatureImportanceItem]

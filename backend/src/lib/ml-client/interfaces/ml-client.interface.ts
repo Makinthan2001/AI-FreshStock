@@ -40,3 +40,36 @@ export interface MLEvaluationResponse {
   featureCount: number;
   features: string[];
 }
+
+export interface MLFeatureContribution {
+  feature: string;
+  label: string;
+  value: number;
+  contributionKg: number;
+  direction: 'positive' | 'negative' | 'neutral';
+}
+
+export interface MLExplainResponse {
+  productId: string;
+  targetDate: string;
+  forecastedQtyKg: number;
+  baseValueKg: number;
+  modelVersion: string;
+  method: string;
+  nonCausalNotice: string;
+  topFeatures: MLFeatureContribution[];
+}
+
+export interface MLGlobalFeatureImportanceItem {
+  feature: string;
+  label: string;
+  importance: number;
+  sharePct: number;
+}
+
+export interface MLGlobalExplainResponse {
+  modelVersion: string;
+  method: string;
+  nonCausalNotice: string;
+  features: MLGlobalFeatureImportanceItem[];
+}
