@@ -164,11 +164,11 @@ export default function WeighingStationPage() {
   return (
     <div className="space-y-6 max-w-6xl mx-auto animate-in fade-in-50 duration-200">
       <PageHeader
-        title="Weighing Station Terminal"
-        description="Touch terminal for fresh vegetable weighing, live server-authoritative price snapshot, and opaque QR label printing."
+        title="Weighing Station"
+        description="Weigh produce and print QR labels."
         badge={
           <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-mono font-bold">
-            STATION ACTIVE
+            ACTIVE
           </span>
         }
       />

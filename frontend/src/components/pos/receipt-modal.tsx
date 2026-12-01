@@ -29,21 +29,21 @@ export function ReceiptModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in-50 duration-200">
-      <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-[#E8D4C6] flex flex-col max-h-[92vh] overflow-hidden">
+      <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-[#E2E8F0] flex flex-col max-h-[92vh] overflow-hidden">
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-[#E8D4C6] flex items-center justify-between bg-[#FBF2ED]">
+        <div className="p-4 sm:p-5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAF5]">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#2B382D] text-[#FFE2C3] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#166534] text-[#DCFCE7] flex items-center justify-center">
               <Receipt className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-[#22262A]">Customer Receipt</h3>
-              <p className="text-xs text-[#636D74] font-mono">{sale.saleNumber || 'SALE-IN-PROGRESS'}</p>
+              <h3 className="font-bold text-base text-[#1E293B]">Customer Receipt</h3>
+              <p className="text-xs text-[#64748B] font-mono">{sale.saleNumber || 'SALE-IN-PROGRESS'}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#636D74] hover:text-[#22262A] hover:bg-black/5 transition-colors"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#1E293B] hover:bg-black/5 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -53,26 +53,26 @@ export function ReceiptModal({
         <div className="p-6 overflow-y-auto flex-1 bg-[#F9F6F0]">
           <div
             ref={receiptRef}
-            className="bg-white p-6 rounded-xl border border-dashed border-[#B7BCBF] font-mono text-xs text-[#22262A] space-y-4 shadow-sm"
+            className="bg-white p-6 rounded-xl border border-dashed border-[#CBD5E1] font-mono text-xs text-[#1E293B] space-y-4 shadow-sm"
           >
             {/* Store Banner */}
-            <div className="text-center space-y-1 border-b border-dashed border-[#B7BCBF] pb-4">
-              <h2 className="font-black text-sm tracking-widest text-[#2B382D] uppercase">
+            <div className="text-center space-y-1 border-b border-dashed border-[#CBD5E1] pb-4">
+              <h2 className="font-black text-sm tracking-widest text-[#166534] uppercase">
                 AI FreshStock
               </h2>
-              <p className="text-[11px] text-[#636D74]">Fresh Vegetable Retailer</p>
-              <p className="text-[10px] text-[#636D74]">123 Produce Market Ave, Colombo</p>
-              <p className="text-[10px] text-[#636D74]">Tel: +94 11 234 5678</p>
+              <p className="text-[11px] text-[#64748B]">Fresh Vegetable Retailer</p>
+              <p className="text-[10px] text-[#64748B]">123 Produce Market Ave, Colombo</p>
+              <p className="text-[10px] text-[#64748B]">Tel: +94 11 234 5678</p>
             </div>
 
             {/* Transaction Metadata */}
-            <div className="text-[11px] space-y-1 border-b border-dashed border-[#B7BCBF] pb-3">
+            <div className="text-[11px] space-y-1 border-b border-dashed border-[#CBD5E1] pb-3">
               <div className="flex justify-between">
-                <span className="text-[#636D74]">Receipt #:</span>
+                <span className="text-[#64748B]">Receipt #:</span>
                 <span className="font-bold">{sale.saleNumber || 'SALE-DRAFT'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#636D74]">Date & Time:</span>
+                <span className="text-[#64748B]">Date & Time:</span>
                 <span>
                   {sale.completedAt
                     ? new Date(sale.completedAt).toLocaleString()
@@ -80,18 +80,18 @@ export function ReceiptModal({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#636D74]">Cashier:</span>
+                <span className="text-[#64748B]">Cashier:</span>
                 <span>{sale.cashier?.fullName || sale.cashier?.username || 'Cashier #01'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#636D74]">Station:</span>
+                <span className="text-[#64748B]">Station:</span>
                 <span>POS Register #01</span>
               </div>
             </div>
 
             {/* Line Items */}
-            <div className="space-y-2 border-b border-dashed border-[#B7BCBF] pb-4">
-              <div className="flex justify-between font-bold text-[11px] text-[#636D74] border-b border-[#E8D4C6] pb-1">
+            <div className="space-y-2 border-b border-dashed border-[#CBD5E1] pb-4">
+              <div className="flex justify-between font-bold text-[11px] text-[#64748B] border-b border-[#E2E8F0] pb-1">
                 <span>ITEM / WEIGHT</span>
                 <span>AMOUNT</span>
               </div>
@@ -102,7 +102,7 @@ export function ReceiptModal({
                     <span>{item.product?.name || 'Produce Item'}</span>
                     <span>LKR {Number(item.lineAmount).toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between text-[10px] text-[#636D74]">
+                  <div className="flex justify-between text-[10px] text-[#64748B]">
                     <span>
                       {Number(item.weightKg).toFixed(3)} kg @ LKR {Number(item.unitPrice).toFixed(2)}/kg
                     </span>
@@ -113,23 +113,23 @@ export function ReceiptModal({
             </div>
 
             {/* Totals */}
-            <div className="space-y-1.5 text-xs pt-1 border-b border-dashed border-[#B7BCBF] pb-3">
+            <div className="space-y-1.5 text-xs pt-1 border-b border-dashed border-[#CBD5E1] pb-3">
               <div className="flex justify-between">
-                <span className="text-[#636D74]">Subtotal:</span>
+                <span className="text-[#64748B]">Subtotal:</span>
                 <span>LKR {Number(sale.subtotalAmount).toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#636D74]">VAT / Tax (0% Exempt):</span>
+                <span className="text-[#64748B]">VAT / Tax (0% Exempt):</span>
                 <span>LKR {Number(sale.taxAmount || 0).toFixed(2)}</span>
               </div>
-              <div className="flex justify-between text-sm font-black text-[#2B382D] pt-1 border-t border-[#E8D4C6]">
+              <div className="flex justify-between text-sm font-black text-[#166534] pt-1 border-t border-[#E2E8F0]">
                 <span>TOTAL PAYABLE:</span>
-                <span className="text-[#2B382D]">LKR {Number(sale.totalAmount).toFixed(2)}</span>
+                <span className="text-[#166534]">LKR {Number(sale.totalAmount).toFixed(2)}</span>
               </div>
             </div>
 
             {/* Payment Method Details */}
-            <div className="space-y-1 text-[11px] border-b border-dashed border-[#B7BCBF] pb-3">
+            <div className="space-y-1 text-[11px] border-b border-dashed border-[#CBD5E1] pb-3">
               <div className="flex justify-between font-bold">
                 <span>PAYMENT METHOD:</span>
                 <span className="uppercase">
@@ -139,11 +139,11 @@ export function ReceiptModal({
 
               {primaryPayment?.paymentMethod === 'CASH' && cashTendered !== undefined && (
                 <>
-                  <div className="flex justify-between text-[#636D74]">
+                  <div className="flex justify-between text-[#64748B]">
                     <span>Cash Tendered:</span>
                     <span>LKR {Number(cashTendered).toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between font-bold text-[#2B382D]">
+                  <div className="flex justify-between font-bold text-[#166534]">
                     <span>Change Due:</span>
                     <span>LKR {Number(changeAmount || 0).toFixed(2)}</span>
                   </div>
@@ -152,7 +152,7 @@ export function ReceiptModal({
 
               {isSimulated && (
                 <>
-                  <div className="flex justify-between text-[#636D74]">
+                  <div className="flex justify-between text-[#64748B]">
                     <span>Ref Number:</span>
                     <span>{primaryPayment?.referenceNumber || 'SIM-AUTH-APPROVED'}</span>
                   </div>
@@ -165,7 +165,7 @@ export function ReceiptModal({
             </div>
 
             {/* Footer */}
-            <div className="text-center text-[10px] text-[#636D74] space-y-1 pt-2">
+            <div className="text-center text-[10px] text-[#64748B] space-y-1 pt-2">
               <p className="font-bold">Items Sold: {sale.items.length}</p>
               <p>Thank you for shopping at AI FreshStock!</p>
               <p>Please retain receipt for exchanges or returns within 24h.</p>
@@ -174,12 +174,12 @@ export function ReceiptModal({
         </div>
 
         {/* Action Controls */}
-        <div className="p-4 bg-[#FBF2ED] border-t border-[#E8D4C6] flex items-center justify-between gap-3">
+        <div className="p-4 bg-[#F8FAF5] border-t border-[#E2E8F0] flex items-center justify-between gap-3">
           <Button
             type="button"
             variant="outline"
             onClick={handlePrint}
-            className="flex-1 border-[#B7BCBF] text-[#2B382D] hover:bg-[#E8D4C6]/40 font-bold flex items-center justify-center gap-2"
+            className="flex-1 border-[#CBD5E1] text-[#166534] hover:bg-[#E2E8F0]/40 font-bold flex items-center justify-center gap-2"
           >
             <Printer className="w-4 h-4" />
             Print Receipt
@@ -188,9 +188,9 @@ export function ReceiptModal({
           <Button
             type="button"
             onClick={onClose}
-            className="flex-1 bg-[#2B382D] text-[#FBF2ED] hover:bg-[#3d4f40] font-bold flex items-center justify-center gap-2"
+            className="flex-1 bg-[#166534] text-[#F8FAF5] hover:bg-[#3d4f40] font-bold flex items-center justify-center gap-2"
           >
-            <CheckCircle2 className="w-4 h-4 text-[#FFE2C3]" />
+            <CheckCircle2 className="w-4 h-4 text-[#DCFCE7]" />
             New Customer
           </Button>
         </div>

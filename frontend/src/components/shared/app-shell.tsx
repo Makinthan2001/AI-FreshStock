@@ -34,6 +34,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   LucideIcon,
+  Leaf,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth/auth-context';
 import { getNavItemsForRole, NavItem } from '../../lib/navigation';
@@ -105,6 +106,7 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
 
   const role = user?.role || 'WEIGHER';
   const navItems = getNavItemsForRole(role);
+  const activeNav = navItems.find((item) => item.href === pathname);
 
   // Group nav items by section for Admin
   const sections = {
@@ -116,11 +118,10 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
 
   const isTouch = variant === 'touch' || role === 'WEIGHER' || role === 'CASHIER';
 
-  // Role badges using user custom palette
   const roleBadgeStyle = {
-    ADMIN: 'bg-[#FFE2C3] text-[#4A3B2C] border-[#E8D4C6]',
-    WEIGHER: 'bg-[#CDD5C6] text-[#2B382D] border-[#B7BCBF]',
-    CASHIER: 'bg-[#E8D4C6] text-[#22262A] border-[#B7BCBF]',
+    ADMIN: 'bg-[#DCFCE7] text-[#166534] border-[#BBF7D0]',
+    WEIGHER: 'bg-blue-50 text-[#3B82F6] border-blue-200',
+    CASHIER: 'bg-amber-50 text-amber-800 border-amber-200',
   }[role];
 
   const renderNavGroup = (items: NavItem[], groupLabel?: string, forceExpanded = false) => {
@@ -128,12 +129,12 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
     const collapsed = isCollapsed && !forceExpanded;
 
     return (
-      <div className="space-y-1 mb-3">
+      <div className="space-y-1 mb-4">
         {groupLabel && (
           collapsed ? (
-            <div className="my-2 border-t border-[#E8D4C6]/80" title={groupLabel} aria-hidden="true" />
+            <div className="my-2 border-t border-[#E2E8F0]" title={groupLabel} aria-hidden="true" />
           ) : (
-            <div className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#636D74] select-none">
+            <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] select-none">
               {groupLabel}
             </div>
           )
@@ -148,50 +149,42 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label={item.title}
-                className={`flex items-center rounded-xl font-medium transition-all duration-200 ${
+                className={`flex items-center rounded-xl font-medium transition-all duration-150 ${
                   collapsed
-                    ? 'justify-center w-12 h-12 mx-auto'
+                    ? 'justify-center w-11 h-11 mx-auto'
                     : isTouch
                     ? 'px-3.5 py-3 text-base min-h-[48px] gap-3'
                     : 'px-3 py-2 text-sm min-h-[38px] gap-3'
                 } ${
                   isActive
-                    ? 'bg-[#2B382D] text-[#FBF2ED] shadow-xs font-bold'
-                    : 'text-[#636D74] hover:text-[#22262A] hover:bg-[#E8D4C6]/40'
+                    ? 'bg-[#166534] text-white shadow-xs font-semibold'
+                    : 'text-[#64748B] hover:text-[#166534] hover:bg-[#F0FDF4]'
                 }`}
               >
                 <Icon
                   className={`${
                     isTouch || collapsed ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'
-                  } transition-transform duration-200 group-hover:scale-110`}
+                  }`}
                 />
 
-                {/* Visible label in expanded state; screen-reader only in collapsed state */}
                 <span className={collapsed ? 'sr-only' : 'truncate'}>
                   {item.title}
                 </span>
 
                 {!collapsed && item.badge && (
-                  <span className="ml-auto text-xs px-2 py-0.5 rounded-md bg-[#FFE2C3] text-[#22262A] font-semibold">
+                  <span className="ml-auto text-xs px-2 py-0.5 rounded-md bg-[#DCFCE7] text-[#166534] font-semibold">
                     {item.badge}
                   </span>
                 )}
               </Link>
 
-              {/* Accessible Floating Tooltip on Hover / Focus (Collapsed Mode Only) */}
               {collapsed && (
                 <div
                   role="tooltip"
-                  className="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 rounded-lg bg-[#22262A] text-[#FBF2ED] text-xs font-semibold whitespace-nowrap shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200 z-50 flex items-center gap-2 border border-[#B7BCBF]/30"
+                  className="absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 rounded-lg bg-[#1E293B] text-white text-xs font-semibold whitespace-nowrap shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 z-50 flex items-center gap-2"
                 >
                   <span>{item.title}</span>
-                  {item.badge && (
-                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#FFE2C3] text-[#22262A]">
-                      {item.badge}
-                    </span>
-                  )}
-                  {/* Tooltip Arrow */}
-                  <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-[#22262A]" />
+                  <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-[#1E293B]" />
                 </div>
               )}
             </div>
@@ -202,52 +195,62 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-[#FBF2ED] text-[#22262A] overflow-hidden">
-      {/* Top Header */}
-      <header className="shrink-0 z-40 border-b border-[#E8D4C6] bg-white/95 backdrop-blur-md px-4 sm:px-6 h-16 flex items-center justify-between shadow-xs">
+    <div className="h-screen flex flex-col bg-[#F8FAF5] text-[#1E293B] overflow-hidden">
+      {/* Top SaaS Header */}
+      <header className="shrink-0 z-40 border-b border-[#E2E8F0] bg-white px-4 sm:px-6 h-16 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {/* Mobile Menu Button */}
           <button
             type="button"
             aria-label="Toggle navigation menu"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-lg text-[#636D74] hover:text-[#22262A] hover:bg-[#F3EAE3]"
+            className="md:hidden p-2 rounded-lg text-[#64748B] hover:text-[#1E293B] hover:bg-[#F0FDF4]"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
 
-          {/* Logo */}
+          {/* Brand Logo */}
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#CDD5C6] border border-[#B7BCBF] flex items-center justify-center text-lg font-bold shadow-xs">
-              🌱
+            <div className="w-9 h-9 rounded-xl bg-[#166534] text-white flex items-center justify-center shadow-xs">
+              <Leaf className="w-5 h-5" />
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold tracking-tight text-[#22262A] text-sm sm:text-base leading-none">
+              <span className="font-semibold tracking-tight text-[#1E293B] text-sm sm:text-base leading-none">
                 AI FreshStock
               </span>
-              <span className="text-[10px] text-[#636D74] font-mono font-medium">
-                Retail Intelligence
+              <span className="text-[11px] text-[#64748B] font-medium">
+                {activeNav?.title || 'Retail Management'}
               </span>
             </div>
           </Link>
 
           {/* Role Badge */}
           <div
-            className={`hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${roleBadgeStyle}`}
+            className={`hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${roleBadgeStyle}`}
           >
             {role}
           </div>
         </div>
 
-        {/* User Info & Logout */}
-        <div className="flex items-center gap-3">
+        {/* Notifications, User Info & Logout */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {role === 'ADMIN' && (
+            <Link
+              href="/notifications"
+              aria-label="Notifications"
+              className="p-2 rounded-xl text-[#64748B] hover:text-[#166534] hover:bg-[#F0FDF4] transition-colors"
+            >
+              <Bell className="w-4 h-4" />
+            </Link>
+          )}
+
           {user && (
-            <div className="hidden sm:flex flex-col text-right">
-              <span className="text-sm font-bold text-[#22262A] leading-tight">
+            <div className="hidden sm:flex flex-col text-right pr-2 border-r border-[#E2E8F0]">
+              <span className="text-sm font-semibold text-[#1E293B] leading-tight">
                 {user.fullName || user.username}
               </span>
-              <span className="text-xs text-[#636D74] font-mono">
-                @{user.username}
+              <span className="text-xs text-[#64748B]">
+                {user.username}
               </span>
             </div>
           )}
@@ -256,33 +259,32 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
             variant="ghost"
             size="sm"
             onClick={() => logout()}
-            className="flex items-center gap-2 text-[#636D74] hover:text-rose-600 hover:bg-rose-50 rounded-xl"
+            className="flex items-center gap-2 text-[#64748B] hover:text-[#DC2626] hover:bg-red-50 rounded-xl"
             aria-label="Log out"
           >
             <LogOut className="w-4 h-4" />
-            <span className="hidden sm:inline font-semibold">Logout</span>
+            <span className="hidden sm:inline font-medium">Logout</span>
           </Button>
         </div>
       </header>
 
       {/* Main Workspace Body */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Desktop Stationary Collapsible Sidebar */}
+        {/* Desktop Collapsible Sidebar */}
         <aside
           aria-label="Sidebar navigation"
-          className={`hidden md:flex flex-col border-r border-[#E8D4C6] bg-[#F5EBE4]/80 shrink-0 h-full transition-all duration-300 ease-in-out overflow-hidden z-20 ${
-            isCollapsed ? 'w-20 px-2 py-3' : 'w-64 lg:w-72 p-3'
+          className={`hidden md:flex flex-col border-r border-[#E2E8F0] bg-white shrink-0 h-full transition-all duration-300 ease-in-out overflow-hidden z-20 ${
+            isCollapsed ? 'w-20 px-2 py-3' : 'w-64 p-3'
           }`}
         >
-          {/* Collapse / Expand Toggle Button Header */}
           <div
-            className={`flex items-center pb-3 mb-2 border-b border-[#E8D4C6] shrink-0 ${
+            className={`flex items-center pb-3 mb-3 border-b border-[#E2E8F0] shrink-0 ${
               isCollapsed ? 'justify-center' : 'justify-between px-2'
             }`}
           >
             {!isCollapsed && (
-              <span className="text-xs font-bold uppercase tracking-wider text-[#636D74]">
-                Navigation
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                Menu
               </span>
             )}
             <button
@@ -291,7 +293,7 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
               aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-expanded={!isCollapsed}
               title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="p-2 rounded-xl text-[#636D74] hover:text-[#22262A] hover:bg-[#E8D4C6]/60 transition-colors focus:outline-none focus:ring-2 focus:ring-[#CDD5C6]"
+              className="p-2 rounded-xl text-[#64748B] hover:text-[#166534] hover:bg-[#F0FDF4] transition-colors focus:outline-none focus:ring-2 focus:ring-[#DCFCE7]"
             >
               {isCollapsed ? (
                 <PanelLeftOpen className="w-5 h-5" />
@@ -301,7 +303,6 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
             </button>
           </div>
 
-          {/* Navigation Links Scroll Container - no-scrollbar in collapsed mode prevents Windows scrollbar overlap */}
           <div
             className={`flex-1 overflow-x-hidden ${
               isCollapsed ? 'overflow-y-auto no-scrollbar py-1' : 'overflow-y-auto thin-scrollbar pr-1'
@@ -315,28 +316,28 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
                 {renderNavGroup(sections.system, 'System Administration')}
               </>
             ) : (
-              renderNavGroup(navItems, `${role} Station`)
+              renderNavGroup(navItems, `${role} Workspace`)
             )}
           </div>
         </aside>
 
-        {/* Mobile Navigation Drawer (Always Expanded for Touch) */}
+        {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
           <div
-            className="fixed inset-0 z-50 md:hidden bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 z-50 md:hidden bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           >
             <div
-              className="fixed inset-y-0 left-0 w-72 bg-[#FBF2ED] border-r border-[#E8D4C6] p-4 shadow-xl overflow-y-auto"
+              className="fixed inset-y-0 left-0 w-72 bg-white border-r border-[#E2E8F0] p-4 shadow-xl overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between pb-4 border-b border-[#E8D4C6] mb-4">
-                <span className="font-extrabold text-base text-[#22262A]">Navigation</span>
+              <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0] mb-4">
+                <span className="font-semibold text-base text-[#1E293B]">Navigation</span>
                 <button
                   type="button"
                   aria-label="Close menu"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-1.5 rounded-lg text-[#636D74] hover:text-[#22262A]"
+                  className="p-1.5 rounded-lg text-[#64748B] hover:text-[#1E293B]"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -350,23 +351,22 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
                   {renderNavGroup(sections.system, 'System Administration', true)}
                 </>
               ) : (
-                renderNavGroup(navItems, `${role} Station`, true)
+                renderNavGroup(navItems, `${role} Workspace`, true)
               )}
             </div>
           </div>
         )}
 
-        {/* Independent Scrollable Content Area - Only this scrolls when user scrolls */}
+        {/* Independent Scrollable Content Area */}
         <div className="flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden thin-scrollbar">
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
             {children}
           </main>
 
-          {/* Footer */}
-          <footer className="border-t border-[#E8D4C6] py-3 px-6 text-xs text-[#636D74] flex flex-col sm:flex-row items-center justify-between gap-2 bg-white/50 shrink-0 mt-auto">
-            <div>AI FreshStock • Server-Authoritative POS & Weighing</div>
-            <div className="font-mono text-[11px] font-semibold text-[#2B382D]">
-              Backend Enforcement: Strict Deny-by-Default
+          <footer className="border-t border-[#E2E8F0] py-3 px-6 text-xs text-[#64748B] flex flex-col sm:flex-row items-center justify-between gap-2 bg-white shrink-0 mt-auto">
+            <div>AI FreshStock • Fresh Vegetable Retail Management</div>
+            <div className="text-[11px] font-medium text-[#166534]">
+              Server-Authoritative POS &amp; FEFO Inventory
             </div>
           </footer>
         </div>

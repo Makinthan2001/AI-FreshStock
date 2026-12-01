@@ -23,15 +23,15 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-dashed border-border bg-card/50 ${className}`}
+      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-xl border border-dashed border-[#E2E8F0] bg-white ${className}`}
       role="region"
       aria-label="Empty state"
     >
-      <div className="w-14 h-14 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground mb-4">
-        {icon || <PackageOpen className="w-7 h-7" />}
+      <div className="w-12 h-12 rounded-xl bg-[#F0FDF4] border border-[#DCFCE7] flex items-center justify-center text-[#166534] mb-4">
+        {icon || <PackageOpen className="w-6 h-6" />}
       </div>
-      <h3 className="text-base font-semibold text-foreground mb-1">{title}</h3>
-      <p className="text-sm text-muted-foreground max-w-sm mb-6">{description}</p>
+      <h3 className="text-base font-semibold text-[#1E293B] mb-1">{title}</h3>
+      <p className="text-sm text-[#64748B] max-w-sm mb-6">{description}</p>
       {actionLabel && onAction && (
         <Button onClick={onAction} variant="default" size="sm">
           {actionLabel}

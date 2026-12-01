@@ -210,21 +210,21 @@ export function CameraScannerModal({ onScan, onClose }: CameraScannerModalProps)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in-50 duration-200">
-      <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-[#E8D4C6] flex flex-col overflow-hidden">
+      <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-[#E2E8F0] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-[#E8D4C6] flex items-center justify-between bg-[#FBF2ED]">
+        <div className="p-4 sm:p-5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAF5]">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#2B382D] text-[#FFE2C3] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#166534] text-[#DCFCE7] flex items-center justify-center">
               <Camera className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-[#22262A]">Camera QR Scanner</h3>
-              <p className="text-xs text-[#636D74]">Hold QR code to camera or upload label image</p>
+              <h3 className="font-bold text-base text-[#1E293B]">Camera QR Scanner</h3>
+              <p className="text-xs text-[#64748B]">Hold QR code to camera or upload label image</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#636D74] hover:text-[#22262A] hover:bg-black/5 transition-colors"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#1E293B] hover:bg-black/5 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -259,13 +259,13 @@ export function CameraScannerModal({ onScan, onClose }: CameraScannerModalProps)
             <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
               <div
                 className={`w-56 h-56 border-2 ${
-                  detectedCode ? 'border-emerald-400 bg-emerald-500/10' : 'border-[#FFE2C3]'
+                  detectedCode ? 'border-emerald-400 bg-emerald-500/10' : 'border-[#DCFCE7]'
                 } rounded-2xl relative shadow-lg transition-colors`}
               >
-                <div className="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-[#FFE2C3] -mt-1 -ml-1 rounded-tl" />
-                <div className="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-[#FFE2C3] -mt-1 -mr-1 rounded-tr" />
-                <div className="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-[#FFE2C3] -mb-1 -ml-1 rounded-bl" />
-                <div className="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-r-4 border-[#FFE2C3] -mb-1 -mr-1 rounded-br" />
+                <div className="absolute top-0 left-0 w-4 h-4 border-t-4 border-l-4 border-[#DCFCE7] -mt-1 -ml-1 rounded-tl" />
+                <div className="absolute top-0 right-0 w-4 h-4 border-t-4 border-r-4 border-[#DCFCE7] -mt-1 -mr-1 rounded-tr" />
+                <div className="absolute bottom-0 left-0 w-4 h-4 border-b-4 border-l-4 border-[#DCFCE7] -mb-1 -ml-1 rounded-bl" />
+                <div className="absolute bottom-0 right-0 w-4 h-4 border-b-4 border-r-4 border-[#DCFCE7] -mb-1 -mr-1 rounded-br" />
 
                 {/* Animated scanning laser */}
                 {!detectedCode && (
@@ -282,8 +282,8 @@ export function CameraScannerModal({ onScan, onClose }: CameraScannerModalProps)
           </div>
 
           {/* Upload Downloaded Image Option */}
-          <div className="pt-2 border-t border-[#E8D4C6] flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="text-xs text-[#636D74]">
+          <div className="pt-2 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="text-xs text-[#64748B]">
               Have a downloaded thermal label file?
             </div>
 
@@ -300,12 +300,12 @@ export function CameraScannerModal({ onScan, onClose }: CameraScannerModalProps)
               variant="outline"
               disabled={decodingFile}
               onClick={() => fileInputRef.current?.click()}
-              className="w-full sm:w-auto border-[#B7BCBF] text-[#2B382D] hover:bg-[#FBF2ED] text-xs font-bold flex items-center justify-center gap-2"
+              className="w-full sm:w-auto border-[#CBD5E1] text-[#166534] hover:bg-[#F8FAF5] text-xs font-bold flex items-center justify-center gap-2"
             >
               {decodingFile ? (
-                <RefreshCw className="w-4 h-4 animate-spin text-[#2B382D]" />
+                <RefreshCw className="w-4 h-4 animate-spin text-[#166534]" />
               ) : (
-                <Upload className="w-4 h-4 text-[#2B382D]" />
+                <Upload className="w-4 h-4 text-[#166534]" />
               )}
               Upload Label Image
             </Button>
@@ -313,12 +313,12 @@ export function CameraScannerModal({ onScan, onClose }: CameraScannerModalProps)
         </div>
 
         {/* Footer */}
-        <div className="p-4 bg-[#FBF2ED] border-t border-[#E8D4C6] flex justify-end">
+        <div className="p-4 bg-[#F8FAF5] border-t border-[#E2E8F0] flex justify-end">
           <Button
             type="button"
             variant="outline"
             onClick={onClose}
-            className="border-[#B7BCBF] text-[#636D74] hover:text-[#22262A] font-bold"
+            className="border-[#CBD5E1] text-[#64748B] hover:text-[#1E293B] font-bold"
           >
             Close
           </Button>

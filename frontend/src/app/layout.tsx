@@ -1,22 +1,22 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '../lib/auth/auth-context';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+const interSans = Inter({
+  variable: '--font-inter',
   subsets: ['latin'],
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
+const jetbrainsMono = JetBrains_Mono({
+  variable: '--font-mono-code',
   subsets: ['latin'],
 });
 
 export const metadata: Metadata = {
-  title: 'AI FreshStock — Retail Inventory & POS Optimization',
+  title: 'AI FreshStock — Vegetable Retail & POS Intelligence',
   description:
-    'Secure inventory, weighing-station and cashier POS system with ML demand forecasting and shelf-life-aware replenishment.',
+    'Modern SaaS inventory, weighing-station and cashier POS system with ML demand forecasting and shelf-life-aware replenishment.',
 };
 
 export default function RootLayout({
@@ -27,7 +27,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${interSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
         <AuthProvider>{children}</AuthProvider>

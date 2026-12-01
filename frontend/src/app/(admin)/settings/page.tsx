@@ -79,8 +79,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6 max-w-5xl">
       <PageHeader
-        title="Store & System Settings"
-        description="Inspect live backend, ML service, and AI Assistant connectivity, review read-only environment configuration, and update your Admin password."
+        title="Settings"
+        description="System health, defaults, and account security."
         breadcrumbs={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'Settings' }]}
         actions={
           <Button variant="outline" size="sm" onClick={loadSystemStatus} disabled={loadingStatus} className="gap-2">

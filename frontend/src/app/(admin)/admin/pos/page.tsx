@@ -88,10 +88,10 @@ export default function AdminPosPage() {
       accessorKey: 'saleNumber',
       cell: (row) => (
         <div>
-          <span className="font-mono font-bold text-sm text-[#22262A]">
+          <span className="font-mono font-bold text-sm text-[#1E293B]">
             {row.saleNumber || 'DRAFT'}
           </span>
-          <span className="text-[11px] text-[#636D74] block font-mono">
+          <span className="text-[11px] text-[#64748B] block font-mono">
             {row.completedAt
               ? new Date(row.completedAt).toLocaleString()
               : new Date(row.createdAt).toLocaleString()}
@@ -104,10 +104,10 @@ export default function AdminPosPage() {
       accessorKey: 'cashier',
       cell: (row) => (
         <div>
-          <span className="font-bold text-xs text-[#22262A] block">
+          <span className="font-bold text-xs text-[#1E293B] block">
             {row.cashier?.fullName || row.cashier?.username || 'Unknown Cashier'}
           </span>
-          <span className="text-[10px] text-[#636D74] font-mono">
+          <span className="text-[10px] text-[#64748B] font-mono">
             @{row.cashier?.username}
           </span>
         </div>
@@ -118,7 +118,7 @@ export default function AdminPosPage() {
       accessorKey: 'items',
       align: 'center',
       cell: (row) => (
-        <span className="font-mono font-bold text-xs px-2.5 py-1 rounded-full bg-[#FBF2ED] border border-[#E8D4C6] text-[#2B382D]">
+        <span className="font-mono font-bold text-xs px-2.5 py-1 rounded-full bg-[#F8FAF5] border border-[#E2E8F0] text-[#166534]">
           {row.items?.length || 0} items
         </span>
       ),
@@ -128,7 +128,7 @@ export default function AdminPosPage() {
       accessorKey: 'totalAmount',
       align: 'right',
       cell: (row) => (
-        <span className="font-mono font-bold text-sm text-[#2B382D]">
+        <span className="font-mono font-bold text-sm text-[#166534]">
           LKR {Number(row.totalAmount).toFixed(2)}
         </span>
       ),
@@ -139,7 +139,7 @@ export default function AdminPosPage() {
       align: 'center',
       cell: (row) => {
         const p = row.payments && row.payments.length > 0 ? row.payments[0] : null;
-        if (!p) return <span className="text-xs text-[#B7BCBF] font-mono">Unpaid</span>;
+        if (!p) return <span className="text-xs text-[#CBD5E1] font-mono">Unpaid</span>;
 
         if (p.paymentMethod === 'SIMULATED') {
           return (
@@ -151,7 +151,7 @@ export default function AdminPosPage() {
         }
 
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold font-mono px-2 py-0.5 rounded-full bg-[#CDD5C6]/40 text-[#2B382D] border border-[#CDD5C6]">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold font-mono px-2 py-0.5 rounded-full bg-[#DCFCE7]/40 text-[#166534] border border-[#DCFCE7]">
             <Banknote className="w-3 h-3" />
             CASH
           </span>
@@ -165,7 +165,7 @@ export default function AdminPosPage() {
       cell: (row) => {
         if (row.status === 'COMPLETED') {
           return (
-            <span className="text-[11px] font-bold font-mono px-2.5 py-0.5 rounded-full bg-[#CDD5C6] text-[#2B382D]">
+            <span className="text-[11px] font-bold font-mono px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534]">
               PAID
             </span>
           );
@@ -194,7 +194,7 @@ export default function AdminPosPage() {
           size="sm"
           onClick={() => handleViewReceipt(row)}
           disabled={fetchingReceipt || row.status !== 'COMPLETED'}
-          className="border-[#B7BCBF] hover:bg-[#FBF2ED] text-[#2B382D] font-bold text-xs h-8 px-2.5"
+          className="border-[#CBD5E1] hover:bg-[#F8FAF5] text-[#166534] font-bold text-xs h-8 px-2.5"
         >
           <Eye className="w-3.5 h-3.5 mr-1" />
           Receipt
@@ -209,7 +209,7 @@ export default function AdminPosPage() {
         title="Storewide POS & Checkout Oversight"
         description="Monitor active and completed register checkouts across all cashier stations, track cash vs simulated payments, inspect receipts."
         badge={
-          <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#2B382D] text-[#FFE2C3] font-mono font-bold">
+          <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#166534] text-[#DCFCE7] font-mono font-bold">
             ADMIN OVERSIGHT
           </span>
         }
@@ -223,26 +223,26 @@ export default function AdminPosPage() {
 
       {/* Storewide Today's Tally Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl border border-[#E8D4C6] bg-white shadow-xs space-y-1">
-          <span className="text-xs uppercase font-bold text-[#636D74] tracking-wider block">
+        <div className="p-5 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs space-y-1">
+          <span className="text-xs uppercase font-bold text-[#64748B] tracking-wider block">
             Storewide Revenue
           </span>
-          <div className="text-2xl font-black font-mono text-[#2B382D]">
+          <div className="text-2xl font-black font-mono text-[#166534]">
             LKR {shiftData ? Number(shiftData.totalSalesAmount).toFixed(2) : '0.00'}
           </div>
-          <span className="text-[11px] text-[#636D74] font-mono">
+          <span className="text-[11px] text-[#64748B] font-mono">
             {shiftData?.totalSalesCount || 0} completed checkouts
           </span>
         </div>
 
-        <div className="p-5 rounded-2xl border border-[#CDD5C6] bg-[#CDD5C6]/20 shadow-xs space-y-1">
-          <span className="text-xs uppercase font-bold text-[#2B382D] tracking-wider block">
+        <div className="p-5 rounded-2xl border border-[#DCFCE7] bg-[#DCFCE7]/20 shadow-xs space-y-1">
+          <span className="text-xs uppercase font-bold text-[#166534] tracking-wider block">
             Cash Collections
           </span>
-          <div className="text-2xl font-black font-mono text-[#2B382D]">
+          <div className="text-2xl font-black font-mono text-[#166534]">
             LKR {shiftData ? Number(shiftData.totalCashAmount).toFixed(2) : '0.00'}
           </div>
-          <span className="text-[11px] text-[#2B382D]/80 font-mono">
+          <span className="text-[11px] text-[#166534]/80 font-mono">
             Drawer cash takings
           </span>
         </div>
@@ -259,29 +259,29 @@ export default function AdminPosPage() {
           </span>
         </div>
 
-        <div className="p-5 rounded-2xl border border-[#E8D4C6] bg-white shadow-xs space-y-1">
-          <span className="text-xs uppercase font-bold text-[#636D74] tracking-wider block">
+        <div className="p-5 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs space-y-1">
+          <span className="text-xs uppercase font-bold text-[#64748B] tracking-wider block">
             Produce Dispensed
           </span>
-          <div className="text-2xl font-black font-mono text-[#2B382D]">
+          <div className="text-2xl font-black font-mono text-[#166534]">
             {shiftData ? Number(shiftData.totalWeightSoldKg).toFixed(2) : '0.00'} kg
           </div>
-          <span className="text-[11px] text-[#636D74] font-mono">
+          <span className="text-[11px] text-[#64748B] font-mono">
             {shiftData?.cancelledSalesCount || 0} abandoned/cancelled
           </span>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="p-4 rounded-2xl border border-[#E8D4C6] bg-white shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between">
+      <div className="p-4 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between">
         <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#636D74] pointer-events-none" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search sale number..."
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-[#E8D4C6] bg-white font-mono focus:border-[#2B382D] focus:outline-none"
+            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-[#E2E8F0] bg-white font-mono focus:border-[#166534] focus:outline-none"
           />
         </form>
 
@@ -292,7 +292,7 @@ export default function AdminPosPage() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="text-xs font-mono font-bold py-2 px-3 rounded-xl border border-[#E8D4C6] bg-white text-[#2B382D] focus:outline-none"
+            className="text-xs font-mono font-bold py-2 px-3 rounded-xl border border-[#E2E8F0] bg-white text-[#166534] focus:outline-none"
           >
             <option value="">All Statuses</option>
             <option value="COMPLETED">Completed</option>
@@ -305,7 +305,7 @@ export default function AdminPosPage() {
             size="sm"
             onClick={fetchData}
             disabled={loading}
-            className="border-[#E8D4C6] text-[#2B382D] h-9 px-3"
+            className="border-[#E2E8F0] text-[#166534] h-9 px-3"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </Button>
@@ -313,14 +313,14 @@ export default function AdminPosPage() {
       </div>
 
       {/* Transactions DataTable */}
-      <div className="rounded-2xl border border-[#E8D4C6] bg-white p-4 shadow-xs">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
         {loading && sales.length === 0 ? (
           <div className="py-20 flex justify-center">
-            <RefreshCw className="w-8 h-8 animate-spin text-[#2B382D]" />
+            <RefreshCw className="w-8 h-8 animate-spin text-[#166534]" />
           </div>
         ) : sales.length === 0 ? (
           <EmptyState
-            icon={<FileText className="w-8 h-8 text-[#2B382D]" />}
+            icon={<FileText className="w-8 h-8 text-[#166534]" />}
             title="No store sales transactions found"
             description="Transactions recorded at checkout registers will appear here."
           />

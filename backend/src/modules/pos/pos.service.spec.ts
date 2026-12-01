@@ -46,6 +46,7 @@ describe('PosService (Unit Tests)', () => {
       weighingLabel: {
         findUnique: vi.fn(),
         update: vi.fn(),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       payment: {
         findUnique: vi.fn(),
@@ -252,8 +253,8 @@ describe('PosService (Unit Tests)', () => {
         Role.CASHIER,
       );
 
-      expect(mockPrisma.weighingLabel.update).toHaveBeenCalledWith({
-        where: { id: 'lbl-1' },
+      expect(mockPrisma.weighingLabel.updateMany).toHaveBeenCalledWith({
+        where: { id: 'lbl-1', status: LabelStatus.ACTIVE, reservedBySaleId: null },
         data: { reservedBySaleId: 'sale-1' },
       });
       expect(mockPrisma.saleItem.create).toHaveBeenCalled();

@@ -88,8 +88,8 @@ export default function RefundsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Refund Management & Approval"
-        description="Review cashier-initiated customer refund requests, verify sale totals, and approve or reject with immutable audit logging."
+        title="Refunds"
+        description="Review and approve cashier refund requests."
         breadcrumbs={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'Refunds' }]}
         actions={
           <Button variant="outline" size="sm" onClick={fetchRefunds} disabled={loading} className="gap-2">

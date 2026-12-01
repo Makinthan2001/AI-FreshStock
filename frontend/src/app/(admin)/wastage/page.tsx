@@ -167,7 +167,7 @@ export default function WastagePage() {
       header: 'Recorded At',
       accessorKey: 'recordedAt',
       cell: (row) => (
-        <span className="font-mono text-xs text-[#22262A]">
+        <span className="font-mono text-xs text-[#1E293B]">
           {new Date(row.recordedAt).toLocaleString()}
         </span>
       ),
@@ -177,10 +177,10 @@ export default function WastagePage() {
       accessorKey: 'product',
       cell: (row) => (
         <div>
-          <span className="font-bold text-xs text-[#22262A] block">
+          <span className="font-bold text-xs text-[#1E293B] block">
             {row.product?.name || 'Produce Item'}
           </span>
-          <span className="text-[10px] text-[#636D74] font-mono">SKU: {row.product?.sku}</span>
+          <span className="text-[10px] text-[#64748B] font-mono">SKU: {row.product?.sku}</span>
         </div>
       ),
     },
@@ -188,7 +188,7 @@ export default function WastagePage() {
       header: 'Batch Link',
       accessorKey: 'batch',
       cell: (row) => (
-        <span className="font-mono text-xs text-[#2B382D]">
+        <span className="font-mono text-xs text-[#166534]">
           {row.batch?.batchNumber || 'Auto-FEFO'}
         </span>
       ),
@@ -243,7 +243,7 @@ export default function WastagePage() {
       header: 'Recorded By',
       accessorKey: 'recordedBy',
       cell: (row) => (
-        <span className="text-xs text-[#636D74]">
+        <span className="text-xs text-[#64748B]">
           {row.recordedBy?.fullName || row.recordedBy?.username || 'Admin'}
         </span>
       ),
@@ -263,9 +263,9 @@ export default function WastagePage() {
         actions={
           <Button
             onClick={handleOpenModal}
-            className="bg-[#2B382D] text-[#FBF2ED] hover:bg-[#3d4f40] font-bold flex items-center gap-2 shadow-xs"
+            className="bg-[#166534] text-[#F8FAF5] hover:bg-[#3d4f40] font-bold flex items-center gap-2 shadow-xs"
           >
-            <Plus className="w-4 h-4 text-[#FFE2C3]" />
+            <Plus className="w-4 h-4 text-[#DCFCE7]" />
             Record Wastage
           </Button>
         }
@@ -278,9 +278,9 @@ export default function WastagePage() {
       )}
 
       {successMsg && (
-        <div className="p-4 rounded-2xl bg-[#CDD5C6]/30 border border-[#CDD5C6] text-[#2B382D] text-sm flex justify-between items-center">
+        <div className="p-4 rounded-2xl bg-[#DCFCE7]/30 border border-[#DCFCE7] text-[#166534] text-sm flex justify-between items-center">
           <span>{successMsg}</span>
-          <button onClick={() => setSuccessMsg(null)} className="font-bold text-xs text-[#2B382D]">
+          <button onClick={() => setSuccessMsg(null)} className="font-bold text-xs text-[#166534]">
             Dismiss
           </button>
         </div>
@@ -300,20 +300,20 @@ export default function WastagePage() {
           </span>
         </div>
 
-        <div className="p-5 rounded-2xl border border-[#E8D4C6] bg-white shadow-xs space-y-1">
-          <span className="text-xs uppercase font-bold text-[#636D74] tracking-wider block">
+        <div className="p-5 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs space-y-1">
+          <span className="text-xs uppercase font-bold text-[#64748B] tracking-wider block">
             Total Weight Discarded
           </span>
-          <div className="text-2xl font-black font-mono text-[#2B382D]">
+          <div className="text-2xl font-black font-mono text-[#166534]">
             {summary ? Number(summary.totalQuantityKg).toFixed(3) : '0.000'} kg
           </div>
-          <span className="text-[11px] text-[#636D74] font-mono">
+          <span className="text-[11px] text-[#64748B] font-mono">
             {summary?.totalRecords || 0} discard incidents
           </span>
         </div>
 
-        <div className="p-5 rounded-2xl border border-[#E8D4C6] bg-white shadow-xs space-y-1">
-          <span className="text-xs uppercase font-bold text-[#636D74] tracking-wider block">
+        <div className="p-5 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs space-y-1">
+          <span className="text-xs uppercase font-bold text-[#64748B] tracking-wider block">
             Spoilage vs Expiry
           </span>
           <div className="text-xs font-mono space-y-0.5 pt-1">
@@ -328,11 +328,11 @@ export default function WastagePage() {
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl border border-[#E8D4C6] bg-white shadow-xs space-y-1">
-          <span className="text-xs uppercase font-bold text-[#636D74] tracking-wider block">
+        <div className="p-5 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs space-y-1">
+          <span className="text-xs uppercase font-bold text-[#64748B] tracking-wider block">
             Top Wasted Item
           </span>
-          <div className="text-sm font-bold text-[#22262A] truncate">
+          <div className="text-sm font-bold text-[#1E293B] truncate">
             {summary?.topProducts && summary.topProducts.length > 0
               ? summary.topProducts[0].name
               : 'None recorded'}
@@ -346,12 +346,12 @@ export default function WastagePage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="p-4 rounded-2xl border border-[#E8D4C6] bg-white shadow-xs flex flex-wrap gap-3 items-center justify-between">
+      <div className="p-4 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs flex flex-wrap gap-3 items-center justify-between">
         <div className="flex items-center gap-3">
           <select
             value={selectedReason}
             onChange={(e) => setSelectedReason(e.target.value)}
-            className="text-xs font-mono font-bold py-2 px-3 rounded-xl border border-[#E8D4C6] bg-white text-[#2B382D] focus:outline-none"
+            className="text-xs font-mono font-bold py-2 px-3 rounded-xl border border-[#E2E8F0] bg-white text-[#166534] focus:outline-none"
           >
             <option value="">All Reasons</option>
             <option value="SPOILED">Spoiled</option>
@@ -365,21 +365,21 @@ export default function WastagePage() {
           size="sm"
           onClick={fetchData}
           disabled={loading}
-          className="border-[#E8D4C6] text-[#2B382D] h-9 px-3"
+          className="border-[#E2E8F0] text-[#166534] h-9 px-3"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
         </Button>
       </div>
 
       {/* Table */}
-      <div className="rounded-2xl border border-[#E8D4C6] bg-white p-4 shadow-xs">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
         {loading && records.length === 0 ? (
           <div className="py-20 flex justify-center">
-            <RefreshCw className="w-8 h-8 animate-spin text-[#2B382D]" />
+            <RefreshCw className="w-8 h-8 animate-spin text-[#166534]" />
           </div>
         ) : records.length === 0 ? (
           <EmptyState
-            icon={<Trash2 className="w-8 h-8 text-[#2B382D]" />}
+            icon={<Trash2 className="w-8 h-8 text-[#166534]" />}
             title="No wastage records"
             description="Produce spoilage, trimming, or expiry write-offs will be logged here."
           />
@@ -391,20 +391,20 @@ export default function WastagePage() {
       {/* Record Wastage Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in-50 duration-200">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-[#E8D4C6] flex flex-col overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-[#E8D4C6] flex items-center justify-between bg-[#FBF2ED]">
+          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-[#E2E8F0] flex flex-col overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAF5]">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center">
                   <Trash2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base text-[#22262A]">Record Produce Wastage</h3>
-                  <p className="text-xs text-[#636D74]">Deduct spoiled inventory and log financial loss</p>
+                  <h3 className="font-bold text-base text-[#1E293B]">Record Produce Wastage</h3>
+                  <p className="text-xs text-[#64748B]">Deduct spoiled inventory and log financial loss</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowModal(false)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[#636D74] hover:text-[#22262A] hover:bg-black/5"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-[#64748B] hover:text-[#1E293B] hover:bg-black/5"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -419,14 +419,14 @@ export default function WastagePage() {
 
               {/* Product Select */}
               <div className="space-y-1">
-                <label className="text-xs font-bold text-[#22262A] uppercase tracking-wider block">
+                <label className="text-xs font-bold text-[#1E293B] uppercase tracking-wider block">
                   Produce Item *
                 </label>
                 <select
                   required
                   value={formProductId}
                   onChange={(e) => handleProductChange(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl border border-[#E8D4C6] bg-white text-[#22262A] focus:outline-none focus:border-[#2B382D]"
+                  className="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl border border-[#E2E8F0] bg-white text-[#1E293B] focus:outline-none focus:border-[#166534]"
                 >
                   <option value="">Select produce product...</option>
                   {products.map((p) => (
@@ -439,14 +439,14 @@ export default function WastagePage() {
 
               {/* Batch Select (Optional) */}
               <div className="space-y-1">
-                <label className="text-xs font-bold text-[#22262A] uppercase tracking-wider block">
+                <label className="text-xs font-bold text-[#1E293B] uppercase tracking-wider block">
                   Specific Batch Link (Optional)
                 </label>
                 <select
                   value={formBatchId}
                   onChange={(e) => setFormBatchId(e.target.value)}
                   disabled={!formProductId || loadingBatches}
-                  className="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl border border-[#E8D4C6] bg-white text-[#22262A] focus:outline-none focus:border-[#2B382D] disabled:opacity-50"
+                  className="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl border border-[#E2E8F0] bg-white text-[#1E293B] focus:outline-none focus:border-[#166534] disabled:opacity-50"
                 >
                   <option value="">Auto-allocate via FEFO (Earliest Expiry)</option>
                   {productBatches.map((b) => (
@@ -460,7 +460,7 @@ export default function WastagePage() {
 
               {/* Quantity */}
               <div className="space-y-1">
-                <label className="text-xs font-bold text-[#22262A] uppercase tracking-wider block">
+                <label className="text-xs font-bold text-[#1E293B] uppercase tracking-wider block">
                   Wasted Quantity (kg) *
                 </label>
                 <input
@@ -471,19 +471,19 @@ export default function WastagePage() {
                   value={formQtyStr}
                   onChange={(e) => setFormQtyStr(e.target.value)}
                   placeholder="e.g. 2.500"
-                  className="w-full px-3.5 py-2.5 text-xs font-mono font-bold rounded-xl border border-[#E8D4C6] bg-white text-[#22262A] focus:outline-none focus:border-[#2B382D]"
+                  className="w-full px-3.5 py-2.5 text-xs font-mono font-bold rounded-xl border border-[#E2E8F0] bg-white text-[#1E293B] focus:outline-none focus:border-[#166534]"
                 />
               </div>
 
               {/* Reason */}
               <div className="space-y-1">
-                <label className="text-xs font-bold text-[#22262A] uppercase tracking-wider block">
+                <label className="text-xs font-bold text-[#1E293B] uppercase tracking-wider block">
                   Classification Reason *
                 </label>
                 <select
                   value={formReason}
                   onChange={(e) => setFormReason(e.target.value as WastageReason)}
-                  className="w-full px-3.5 py-2.5 text-xs font-mono font-bold rounded-xl border border-[#E8D4C6] bg-white text-[#22262A] focus:outline-none focus:border-[#2B382D]"
+                  className="w-full px-3.5 py-2.5 text-xs font-mono font-bold rounded-xl border border-[#E2E8F0] bg-white text-[#1E293B] focus:outline-none focus:border-[#166534]"
                 >
                   <option value="SPOILED">SPOILED (Rotting, mold, moisture damage)</option>
                   <option value="DAMAGED">DAMAGED (Crushed, mishandled during handling)</option>
@@ -493,7 +493,7 @@ export default function WastagePage() {
 
               {/* Notes */}
               <div className="space-y-1">
-                <label className="text-xs font-bold text-[#22262A] uppercase tracking-wider block">
+                <label className="text-xs font-bold text-[#1E293B] uppercase tracking-wider block">
                   Notes
                 </label>
                 <input
@@ -501,7 +501,7 @@ export default function WastagePage() {
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   placeholder="Optional observation notes..."
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#E8D4C6] bg-white text-[#22262A] focus:outline-none focus:border-[#2B382D]"
+                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#E2E8F0] bg-white text-[#1E293B] focus:outline-none focus:border-[#166534]"
                 />
               </div>
 
@@ -511,7 +511,7 @@ export default function WastagePage() {
                   variant="outline"
                   onClick={() => setShowModal(false)}
                   disabled={saving}
-                  className="border-[#B7BCBF] text-[#636D74] font-bold"
+                  className="border-[#CBD5E1] text-[#64748B] font-bold"
                 >
                   Cancel
                 </Button>

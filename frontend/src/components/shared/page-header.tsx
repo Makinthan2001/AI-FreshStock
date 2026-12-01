@@ -51,13 +51,13 @@ export function PageHeader({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#1E293B]">
               {title}
             </h1>
             {badge}
           </div>
           {description && (
-            <p className="text-sm text-muted-foreground max-w-2xl">
+            <p className="text-[13px] text-[#64748B] max-w-xl">
               {description}
             </p>
           )}

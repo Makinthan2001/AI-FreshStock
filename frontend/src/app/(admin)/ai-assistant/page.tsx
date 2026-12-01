@@ -107,7 +107,7 @@ export default function AiAssistantPage() {
     <div className="space-y-6">
       <PageHeader
         title="AI Store Assistant"
-        description="Ask plain-English questions about verified sales forecasts, expiring batches, smart replenishment, and simulated strategy results."
+        description="Ask questions about forecasts, stock, and replenishment."
         breadcrumbs={[
           { label: 'Dashboard', href: '/dashboard' },
           { label: 'AI Assistant' },

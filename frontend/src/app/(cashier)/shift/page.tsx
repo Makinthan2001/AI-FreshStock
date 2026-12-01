@@ -60,7 +60,7 @@ export default function CashierShiftPage() {
         title="Shift Summary & Drawer Balance"
         description="Daily sales collections, cash in drawer tally, simulated card totals, and closing handover reconciliation."
         badge={
-          <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#FFE2C3] border border-[#E8D4C6] text-[#4A3B2C] font-mono font-bold">
+          <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#DCFCE7] border border-[#E2E8F0] text-[#166534] font-mono font-bold">
             CASHIER REGISTER #01
           </span>
         }
@@ -73,12 +73,12 @@ export default function CashierShiftPage() {
       )}
 
       {/* Date & Refresh */}
-      <div className="p-4 rounded-2xl border border-[#E8D4C6] bg-white shadow-xs flex items-center justify-between">
+      <div className="p-4 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <Calendar className="w-5 h-5 text-[#2B382D]" />
+          <Calendar className="w-5 h-5 text-[#166534]" />
           <div>
-            <span className="text-xs text-[#636D74] block">Shift Date</span>
-            <span className="text-sm font-bold font-mono text-[#22262A]">
+            <span className="text-xs text-[#64748B] block">Shift Date</span>
+            <span className="text-sm font-bold font-mono text-[#1E293B]">
               {shiftData?.shiftDate || new Date().toISOString().slice(0, 10)}
             </span>
           </div>
@@ -89,7 +89,7 @@ export default function CashierShiftPage() {
           size="sm"
           onClick={fetchShift}
           disabled={loading}
-          className="border-[#E8D4C6] text-[#2B382D] font-bold"
+          className="border-[#E2E8F0] text-[#166534] font-bold"
         >
           <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
           Refresh Tally
@@ -99,30 +99,30 @@ export default function CashierShiftPage() {
       {/* Metric Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Sales */}
-        <div className="p-5 rounded-2xl border border-[#E8D4C6] bg-white shadow-xs space-y-1">
-          <span className="text-xs uppercase font-bold text-[#636D74] tracking-wider block">
+        <div className="p-5 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs space-y-1">
+          <span className="text-xs uppercase font-bold text-[#64748B] tracking-wider block">
             Total Revenue
           </span>
-          <div className="text-2xl font-black font-mono text-[#2B382D]">
+          <div className="text-2xl font-black font-mono text-[#166534]">
             LKR {totalRevenue.toFixed(2)}
           </div>
-          <span className="text-[11px] text-[#636D74] font-mono">
+          <span className="text-[11px] text-[#64748B] font-mono">
             {shiftData?.totalSalesCount || 0} completed checkouts
           </span>
         </div>
 
         {/* Cash in Drawer */}
-        <div className="p-5 rounded-2xl border border-[#CDD5C6] bg-[#CDD5C6]/20 shadow-xs space-y-1">
+        <div className="p-5 rounded-2xl border border-[#DCFCE7] bg-[#DCFCE7]/20 shadow-xs space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs uppercase font-bold text-[#2B382D] tracking-wider">
+            <span className="text-xs uppercase font-bold text-[#166534] tracking-wider">
               Cash Sales
             </span>
-            <Banknote className="w-4 h-4 text-[#2B382D]" />
+            <Banknote className="w-4 h-4 text-[#166534]" />
           </div>
-          <div className="text-2xl font-black font-mono text-[#2B382D]">
+          <div className="text-2xl font-black font-mono text-[#166534]">
             LKR {cashSales.toFixed(2)}
           </div>
-          <span className="text-[11px] text-[#2B382D]/80 font-mono">
+          <span className="text-[11px] text-[#166534]/80 font-mono">
             Physically received cash
           </span>
         </div>
@@ -144,24 +144,24 @@ export default function CashierShiftPage() {
         </div>
 
         {/* Items & Net Weight */}
-        <div className="p-5 rounded-2xl border border-[#E8D4C6] bg-white shadow-xs space-y-1">
-          <span className="text-xs uppercase font-bold text-[#636D74] tracking-wider block">
+        <div className="p-5 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs space-y-1">
+          <span className="text-xs uppercase font-bold text-[#64748B] tracking-wider block">
             Produce Dispensed
           </span>
-          <div className="text-2xl font-black font-mono text-[#2B382D]">
+          <div className="text-2xl font-black font-mono text-[#166534]">
             {shiftData ? Number(shiftData.totalWeightSoldKg).toFixed(2) : '0.00'} kg
           </div>
-          <span className="text-[11px] text-[#636D74] font-mono">
+          <span className="text-[11px] text-[#64748B] font-mono">
             {shiftData?.totalItemsSold || 0} weighing labels sold
           </span>
         </div>
       </div>
 
       {/* Drawer Balance Reconciliation Form */}
-      <div className="rounded-2xl border border-[#E8D4C6] bg-white p-6 shadow-xs space-y-6">
-        <div className="flex items-center gap-2 border-b border-[#E8D4C6] pb-3">
-          <Calculator className="w-5 h-5 text-[#2B382D]" />
-          <h2 className="text-sm font-bold text-[#22262A] uppercase tracking-wider">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs space-y-6">
+        <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-3">
+          <Calculator className="w-5 h-5 text-[#166534]" />
+          <h2 className="text-sm font-bold text-[#1E293B] uppercase tracking-wider">
             Cash Drawer Balance Reconciliation
           </h2>
         </div>
@@ -169,7 +169,7 @@ export default function CashierShiftPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Opening Float */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[#22262A] uppercase tracking-wider block">
+            <label className="text-xs font-bold text-[#1E293B] uppercase tracking-wider block">
               Opening Cash Float (LKR)
             </label>
             <input
@@ -177,29 +177,29 @@ export default function CashierShiftPage() {
               step="0.01"
               value={openingFloatStr}
               onChange={(e) => setOpeningFloatStr(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D4C6] bg-white font-mono font-bold text-sm text-[#22262A] focus:border-[#2B382D] focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white font-mono font-bold text-sm text-[#1E293B] focus:border-[#166534] focus:outline-none"
             />
-            <span className="text-[11px] text-[#636D74] block">
+            <span className="text-[11px] text-[#64748B] block">
               Standard register cash reserve at shift start
             </span>
           </div>
 
           {/* Expected Cash in Drawer */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[#22262A] uppercase tracking-wider block">
+            <label className="text-xs font-bold text-[#1E293B] uppercase tracking-wider block">
               Expected Cash in Drawer
             </label>
-            <div className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D4C6] bg-[#FBF2ED]/60 font-mono font-black text-sm text-[#2B382D]">
+            <div className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAF5]/60 font-mono font-black text-sm text-[#166534]">
               LKR {expectedCashInDrawer.toFixed(2)}
             </div>
-            <span className="text-[11px] text-[#636D74] block font-mono">
+            <span className="text-[11px] text-[#64748B] block font-mono">
               Float ({openingFloat.toFixed(2)}) + Cash Sales ({cashSales.toFixed(2)})
             </span>
           </div>
 
           {/* Actual Cash Counted */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-[#22262A] uppercase tracking-wider block">
+            <label className="text-xs font-bold text-[#1E293B] uppercase tracking-wider block">
               Actual Cash Counted (LKR)
             </label>
             <input
@@ -208,9 +208,9 @@ export default function CashierShiftPage() {
               value={actualCashStr}
               onChange={(e) => setActualCashStr(e.target.value)}
               placeholder="Enter physical cash tally..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D4C6] bg-white font-mono font-bold text-sm text-[#22262A] focus:border-[#2B382D] focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white font-mono font-bold text-sm text-[#1E293B] focus:border-[#166534] focus:outline-none"
             />
-            <span className="text-[11px] text-[#636D74] block">
+            <span className="text-[11px] text-[#64748B] block">
               Counted physical banknotes and coins
             </span>
           </div>
@@ -221,7 +221,7 @@ export default function CashierShiftPage() {
           <div
             className={`p-4 rounded-xl border text-sm flex items-center justify-between font-mono ${
               Math.abs(cashDifference) < 0.01
-                ? 'bg-[#CDD5C6]/30 border-[#CDD5C6] text-[#2B382D]'
+                ? 'bg-[#DCFCE7]/30 border-[#DCFCE7] text-[#166534]'
                 : cashDifference > 0
                 ? 'bg-blue-50 border-blue-200 text-blue-900'
                 : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -249,7 +249,7 @@ export default function CashierShiftPage() {
             type="button"
             variant="outline"
             onClick={() => window.print()}
-            className="border-[#B7BCBF] text-[#2B382D] hover:bg-[#FBF2ED] font-bold flex items-center gap-2"
+            className="border-[#CBD5E1] text-[#166534] hover:bg-[#F8FAF5] font-bold flex items-center gap-2"
           >
             <Printer className="w-4 h-4" />
             Print Shift Handover Report

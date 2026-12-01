@@ -60,8 +60,8 @@ export default function CashierReceiptsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="POS Receipts & Reprint"
-        description="Search completed checkout receipts and reprint thermal copies. Simulated payments are prominently labeled SIMULATED."
+        title="POS Receipts"
+        description="Search and reprint completed checkout receipts."
         breadcrumbs={[{ label: 'POS Terminal', href: '/pos' }, { label: 'Receipts' }]}
         actions={
           <Button variant="outline" size="sm" onClick={fetchReceipts} disabled={loading} className="gap-2">

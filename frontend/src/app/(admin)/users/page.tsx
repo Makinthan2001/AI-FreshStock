@@ -135,7 +135,7 @@ export default function UserManagementPage() {
     <div className="space-y-6">
       <PageHeader
         title="User Management"
-        description="Manage staff accounts and enforce least-privilege access across the three system roles: ADMIN, WEIGHER, and CASHIER."
+        description="Manage ADMIN, WEIGHER, and CASHIER staff accounts."
         breadcrumbs={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'User Management' }]}
         actions={
           <div className="flex items-center gap-2">

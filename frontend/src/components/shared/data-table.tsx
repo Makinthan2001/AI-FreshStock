@@ -78,7 +78,7 @@ export function DataTable<T extends object>({
               placeholder={searchPlaceholder}
               value={searchQuery}
               onChange={handleSearchChange}
-              className="w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
+              className="w-full pl-9 pr-8 py-2 text-sm rounded-xl border border-[#E2E8F0] bg-white text-[#1E293B] placeholder:text-[#64748B] focus:outline-none focus:border-[#166534] focus:ring-2 focus:ring-[#DCFCE7] transition-colors"
             />
             {searchQuery && (
               <button
@@ -108,10 +108,10 @@ export function DataTable<T extends object>({
           }
         />
       ) : (
-        <div className="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
+        <div className="rounded-xl border border-[#E2E8F0] bg-white overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left" aria-label={tableAriaLabel}>
-              <thead className="text-xs uppercase bg-muted/50 border-b border-border text-muted-foreground">
+              <thead className="text-xs uppercase bg-[#F8FAF5] border-b border-[#E2E8F0] text-[#64748B]">
                 <tr>
                   {columns.map((col, idx) => (
                     <th
@@ -130,11 +130,11 @@ export function DataTable<T extends object>({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-[#E2E8F0] bg-white">
                 {paginatedData.map((row, rowIdx) => (
                   <tr
                     key={rowIdx}
-                    className="hover:bg-muted/30 transition-colors"
+                    className="hover:bg-[#F0FDF4]/60 transition-colors"
                   >
                     {columns.map((col, colIdx) => {
                       const content = col.cell
