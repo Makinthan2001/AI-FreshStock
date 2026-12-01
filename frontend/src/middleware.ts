@@ -35,6 +35,7 @@ const PROTECTED_PREFIXES = [
   '/labels',
   '/pos',
   '/receipts',
+  '/refunds',
   '/sales',
   '/shift',
   '/admin',

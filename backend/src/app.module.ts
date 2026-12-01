@@ -24,6 +24,7 @@ import { ReplenishmentModule } from './modules/replenishment/replenishment.modul
 import { SimulationModule } from './modules/simulation/simulation.module.js';
 import { OpenAiModule } from './lib/openai/openai.module.js';
 import { AssistantModule } from './modules/assistant/assistant.module.js';
+import { RefundsModule } from './modules/refunds/refunds.module.js';
 import { ThrottlerBehindProxyGuard } from './common/guards/throttler-behind-proxy.guard.js';
 import { CsrfGuard } from './common/guards/csrf.guard.js';
 import { AuthGuard } from './common/guards/auth.guard.js';
@@ -63,6 +64,7 @@ import { RolesGuard } from './common/guards/roles.guard.js';
     SimulationModule,
     OpenAiModule,
     AssistantModule,
+    RefundsModule,
   ],
   providers: [
     // 1. Rate limiting guard with proxy tracker support (ThrottlerBehindProxyGuard)
