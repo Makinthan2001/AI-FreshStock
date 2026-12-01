@@ -209,23 +209,40 @@ export class PosService {
 
     // Execute atomic reservation and cart addition
     return this.prisma.$transaction(async (tx) => {
-      // 1. Reserve label
-      await tx.weighingLabel.update({
-        where: { id: label.id },
+      // 1. Atomic conditional claim of label to prevent parallel scan race conditions
+      const claimResult = await tx.weighingLabel.updateMany({
+        where: {
+          id: label.id,
+          status: LabelStatus.ACTIVE,
+          reservedBySaleId: null,
+        },
         data: { reservedBySaleId: sale.id },
       });
 
+      if (claimResult.count === 0) {
+        throw new ConflictException(
+          'This weighing label is currently reserved in another checkout',
+        );
+      }
+
       // 2. Create SaleItem
-      await tx.saleItem.create({
-        data: {
-          saleId: sale.id,
-          labelId: label.id,
-          productId: label.productId,
-          weightKg: label.weightKg,
-          unitPrice: label.unitPrice,
-          lineAmount: label.totalAmount,
-        },
-      });
+      try {
+        await tx.saleItem.create({
+          data: {
+            saleId: sale.id,
+            labelId: label.id,
+            productId: label.productId,
+            weightKg: label.weightKg,
+            unitPrice: label.unitPrice,
+            lineAmount: label.totalAmount,
+          },
+        });
+      } catch (err: any) {
+        if (err?.code === 'P2002') {
+          throw new ConflictException('This item is already added to a checkout cart');
+        }
+        throw err;
+      }
 
       // 3. Recalculate sale totals authoritatively
       const allItems = await tx.saleItem.findMany({
