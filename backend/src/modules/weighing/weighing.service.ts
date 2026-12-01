@@ -122,6 +122,7 @@ export class WeighingService {
       limit = 50,
     } = params;
 
+    const now = new Date();
     const where: Prisma.WeighingLabelWhereInput = {};
 
     // IDOR protection: Weighers can ONLY view their own records
@@ -131,7 +132,17 @@ export class WeighingService {
       where.createdById = createdById;
     }
 
-    if (status) where.status = status;
+    if (status === LabelStatus.ACTIVE) {
+      where.status = LabelStatus.ACTIVE;
+      where.expiresAt = { gt: now };
+    } else if (status === LabelStatus.EXPIRED) {
+      where.OR = [
+        { status: LabelStatus.EXPIRED },
+        { status: LabelStatus.ACTIVE, expiresAt: { lte: now } },
+      ];
+    } else if (status) {
+      where.status = status;
+    }
     if (productId) where.productId = productId;
     if (startDate || endDate) {
       where.createdAt = {};
@@ -158,7 +169,6 @@ export class WeighingService {
     ]);
 
     // Lazy expiry check on active items that passed expiresAt
-    const now = new Date();
     const updatedItems = items.map((item) => {
       if (item.status === LabelStatus.ACTIVE && item.expiresAt <= now) {
         return { ...item, status: LabelStatus.EXPIRED };

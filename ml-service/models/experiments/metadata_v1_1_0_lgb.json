@@ -1,0 +1,251 @@
+{
+  "modelVersion": "v1.1.0-lgb",
+  "algorithm": "LightGBM Regressor (Experimental)",
+  "seed": 42,
+  "trainedAt": "2026-12-01T18:02:16.541215",
+  "selectedConfig": "v1.1-tuned-B (lr=0.03, leaves=20, depth=5, min_child=25, l2=1.0)",
+  "hyperparameters": {
+    "n_estimators": 800,
+    "learning_rate": 0.03,
+    "max_depth": 5,
+    "num_leaves": 20,
+    "min_child_samples": 25,
+    "reg_lambda": 1.0,
+    "subsample": 0.85,
+    "colsample_bytree": 0.8
+  },
+  "bestIteration": 284,
+  "splitSizes": {
+    "train": 4080,
+    "val": 690,
+    "test": 690
+  },
+  "valMetrics": {
+    "mae": 2.397,
+    "rmse": 3.731,
+    "wape": 12.74
+  },
+  "testMetrics": {
+    "mae": 2.526,
+    "rmse": 3.959,
+    "wape": 12.77
+  },
+  "testMeanBiasKg": -0.167,
+  "baselineV1_0_0": {
+    "valMetrics": {
+      "mae": 2.423,
+      "rmse": 3.763,
+      "wape": 12.88
+    },
+    "testMetrics": {
+      "mae": 2.521,
+      "rmse": 3.94,
+      "wape": 12.74
+    },
+    "testMeanBiasKg": -0.239
+  },
+  "residualStd": 3.955,
+  "featureCount": 33,
+  "features": [
+    "product_idx",
+    "day_of_week",
+    "day_of_month",
+    "month",
+    "day_of_year",
+    "is_weekend",
+    "is_holiday",
+    "is_pre_holiday",
+    "is_post_holiday",
+    "month_sin",
+    "month_cos",
+    "doy_sin",
+    "doy_cos",
+    "temperature_c",
+    "rainfall_mm",
+    "humidity_percent",
+    "is_rainy",
+    "selling_price_per_kg",
+    "wholesale_price_per_kg",
+    "price_ratio",
+    "price_change_7d",
+    "promotion_active",
+    "lag_1",
+    "lag_2",
+    "lag_3",
+    "lag_7",
+    "lag_14",
+    "lag_28",
+    "rolling_mean_7",
+    "rolling_std_7",
+    "rolling_mean_14",
+    "rolling_mean_28",
+    "ewm_mean_7"
+  ],
+  "productWiseTest": [
+    {
+      "product_id": "P001",
+      "name": "Tomato",
+      "v10_wape": 14.08,
+      "v11_wape": 14.48,
+      "delta_wape": 0.4,
+      "v10_mae": 6.456,
+      "v11_mae": 6.64,
+      "v10_bias": -2.29,
+      "v11_bias": -3.096
+    },
+    {
+      "product_id": "P002",
+      "name": "Carrot",
+      "v10_wape": 15.03,
+      "v11_wape": 15.06,
+      "delta_wape": 0.03,
+      "v10_mae": 3.542,
+      "v11_mae": 3.547,
+      "v10_bias": -0.759,
+      "v11_bias": 0.115
+    },
+    {
+      "product_id": "P003",
+      "name": "Red onion",
+      "v10_wape": 11.76,
+      "v11_wape": 11.05,
+      "delta_wape": -0.71,
+      "v10_mae": 4.832,
+      "v11_mae": 4.541,
+      "v10_bias": 2.696,
+      "v11_bias": 2.063
+    },
+    {
+      "product_id": "P004",
+      "name": "Potato",
+      "v10_wape": 7.79,
+      "v11_wape": 7.87,
+      "delta_wape": 0.08,
+      "v10_mae": 4.055,
+      "v11_mae": 4.096,
+      "v10_bias": -0.508,
+      "v11_bias": -0.397
+    },
+    {
+      "product_id": "P005",
+      "name": "Cabbage",
+      "v10_wape": 13.37,
+      "v11_wape": 13.41,
+      "delta_wape": 0.04,
+      "v10_mae": 2.641,
+      "v11_mae": 2.648,
+      "v10_bias": -0.325,
+      "v11_bias": 0.292
+    },
+    {
+      "product_id": "P006",
+      "name": "Beans",
+      "v10_wape": 15.42,
+      "v11_wape": 15.46,
+      "delta_wape": 0.04,
+      "v10_mae": 2.552,
+      "v11_mae": 2.559,
+      "v10_bias": -0.383,
+      "v11_bias": 0.073
+    },
+    {
+      "product_id": "P007",
+      "name": "Brinjal",
+      "v10_wape": 13.45,
+      "v11_wape": 13.66,
+      "delta_wape": 0.21,
+      "v10_mae": 1.992,
+      "v11_mae": 2.023,
+      "v10_bias": -0.859,
+      "v11_bias": -0.694
+    },
+    {
+      "product_id": "P008",
+      "name": "Green chilli",
+      "v10_wape": 14.53,
+      "v11_wape": 15.51,
+      "delta_wape": 0.98,
+      "v10_mae": 1.134,
+      "v11_mae": 1.21,
+      "v10_bias": 0.14,
+      "v11_bias": 0.035
+    },
+    {
+      "product_id": "P009",
+      "name": "Cucumber",
+      "v10_wape": 13.91,
+      "v11_wape": 13.4,
+      "delta_wape": -0.51,
+      "v10_mae": 1.915,
+      "v11_mae": 1.844,
+      "v10_bias": -0.345,
+      "v11_bias": -0.138
+    },
+    {
+      "product_id": "P010",
+      "name": "Pumpkin",
+      "v10_wape": 11.93,
+      "v11_wape": 11.54,
+      "delta_wape": -0.39,
+      "v10_mae": 2.163,
+      "v11_mae": 2.091,
+      "v10_bias": -0.232,
+      "v11_bias": 0.141
+    },
+    {
+      "product_id": "P011",
+      "name": "Beetroot",
+      "v10_wape": 14.16,
+      "v11_wape": 13.55,
+      "delta_wape": -0.61,
+      "v10_mae": 1.128,
+      "v11_mae": 1.079,
+      "v10_bias": 0.397,
+      "v11_bias": 0.297
+    },
+    {
+      "product_id": "P012",
+      "name": "Ladies' fingers",
+      "v10_wape": 13.5,
+      "v11_wape": 13.16,
+      "delta_wape": -0.34,
+      "v10_mae": 1.635,
+      "v11_mae": 1.595,
+      "v10_bias": -0.549,
+      "v11_bias": -0.409
+    },
+    {
+      "product_id": "P013",
+      "name": "Leeks",
+      "v10_wape": 16.19,
+      "v11_wape": 17.56,
+      "delta_wape": 1.37,
+      "v10_mae": 1.582,
+      "v11_mae": 1.716,
+      "v10_bias": -0.074,
+      "v11_bias": -0.202
+    },
+    {
+      "product_id": "P014",
+      "name": "Capsicum",
+      "v10_wape": 15.53,
+      "v11_wape": 16.78,
+      "delta_wape": 1.25,
+      "v10_mae": 1.107,
+      "v11_mae": 1.196,
+      "v10_bias": -0.397,
+      "v11_bias": -0.207
+    },
+    {
+      "product_id": "P015",
+      "name": "Cauliflower",
+      "v10_wape": 16.61,
+      "v11_wape": 16.98,
+      "delta_wape": 0.37,
+      "v10_mae": 1.083,
+      "v11_mae": 1.108,
+      "v10_bias": -0.101,
+      "v11_bias": -0.374
+    }
+  ]
+}

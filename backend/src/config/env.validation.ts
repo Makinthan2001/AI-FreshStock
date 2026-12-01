@@ -52,6 +52,22 @@ export class EnvironmentVariables {
   @IsString()
   @IsOptional()
   OPENAI_MODEL: string = 'gpt-4o-mini';
+
+  @IsString()
+  @IsOptional()
+  CLOUDINARY_CLOUD_NAME?: string;
+
+  @IsString()
+  @IsOptional()
+  CLOUDINARY_API_KEY?: string;
+
+  @IsString()
+  @IsOptional()
+  CLOUDINARY_API_SECRET?: string;
+
+  @IsString()
+  @IsOptional()
+  CLOUDINARY_UPLOADS?: string;
 }
 
 export function validate(config: Record<string, unknown>) {

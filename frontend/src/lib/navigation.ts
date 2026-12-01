@@ -11,7 +11,6 @@ export interface NavItem {
 export const ADMIN_NAV_ITEMS: NavItem[] = [
   // Operations
   { title: 'Dashboard', href: '/dashboard', iconName: 'LayoutDashboard', section: 'operations' },
-  { title: 'Weighing Station', href: '/admin/weighing', iconName: 'Scale', section: 'operations' },
   { title: 'QR Labels', href: '/admin/labels', iconName: 'QrCode', section: 'operations' },
   { title: 'POS and Sales', href: '/admin/pos', iconName: 'CreditCard', section: 'operations' },
   { title: 'Refunds', href: '/refunds', iconName: 'RotateCcw', section: 'operations' },

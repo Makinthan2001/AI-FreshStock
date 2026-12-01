@@ -1,0 +1,174 @@
+{
+  "name": "AI FreshStock 2024+2025 Combined Research Dataset",
+  "createdAt": "2026-12-01T18:13:35.760485",
+  "source2024": "D:\\Projects\\AI FreshStock\\ml-service\\2024_dataset\\SYNTHETIC_DATASET_2024\\SYNTHETIC_DATASET_2024\\01_RAW_DATA",
+  "source2025": "D:\\Projects\\AI FreshStock\\ml-service\\data\\source",
+  "outputDir": "D:\\Projects\\AI FreshStock\\ml-service\\data\\experiments\\2024_2025_combined",
+  "dateCoverage": {
+    "2024": {
+      "start": "2024-01-01",
+      "end": "2024-12-31",
+      "days": 366,
+      "leapYear": true
+    },
+    "2025": {
+      "start": "2025-01-01",
+      "end": "2025-12-31",
+      "days": 365,
+      "leapYear": false
+    },
+    "combined": {
+      "start": "2024-01-01",
+      "end": "2025-12-31",
+      "days": 731
+    }
+  },
+  "inventoryContinuity": {
+    "isContinuousSimulation": false,
+    "exactClosingToOpeningMatches": 0,
+    "maxAbsDiffKg": 256.9,
+    "note": "2024 and 2025 are independent synthetic year simulations with separate Jan 1 opening stock; demand, weather, prices, and holidays are compatible for multi-year demand modeling."
+  },
+  "tables": {
+    "products.csv": {
+      "rows_2024": 15,
+      "rows_2025": 15,
+      "rows_combined": 15
+    },
+    "daily_demand.csv": {
+      "rows_2024": 5490,
+      "rows_2025": 5475,
+      "rows_combined": 10965,
+      "columns": [
+        "date",
+        "product_id",
+        "true_demand_kg",
+        "actual_sold_kg",
+        "selling_price_per_kg",
+        "promotion_active",
+        "stockout_occurred",
+        "unmet_demand_kg",
+        "source_year"
+      ]
+    },
+    "weather.csv": {
+      "rows_2024": 366,
+      "rows_2025": 365,
+      "rows_combined": 731,
+      "columns": [
+        "date",
+        "temperature_c",
+        "rainfall_mm",
+        "humidity_percent",
+        "weather_condition",
+        "source_year"
+      ]
+    },
+    "market_prices.csv": {
+      "rows_2024": 5490,
+      "rows_2025": 5475,
+      "rows_combined": 10965,
+      "columns": [
+        "date",
+        "product_id",
+        "wholesale_price_per_kg",
+        "market_price_change_percent",
+        "source_year"
+      ]
+    },
+    "holidays.csv": {
+      "rows_2024": 31,
+      "rows_2025": 33,
+      "rows_combined": 64,
+      "columns": [
+        "date",
+        "event_name",
+        "event_type",
+        "demand_effect_assumption",
+        "source_year"
+      ]
+    },
+    "promotions.csv": {
+      "rows_2024": 103,
+      "rows_2025": 100,
+      "rows_combined": 203,
+      "columns": [
+        "promotion_id",
+        "product_id",
+        "start_date",
+        "end_date",
+        "promotion_type",
+        "discount_percent",
+        "source_year"
+      ]
+    },
+    "inventory_daily.csv": {
+      "rows_2024": 5490,
+      "rows_2025": 5475,
+      "rows_combined": 10965,
+      "columns": [
+        "date",
+        "product_id",
+        "opening_stock_kg",
+        "received_stock_kg",
+        "sold_stock_kg",
+        "wasted_stock_kg",
+        "closing_stock_kg",
+        "stockout_occurred",
+        "source_year"
+      ]
+    },
+    "inventory_batches.csv": {
+      "rows_2024": 1616,
+      "rows_2025": 1597,
+      "rows_combined": 3213,
+      "columns": [
+        "batch_id",
+        "product_id",
+        "purchase_id",
+        "received_date",
+        "expiry_date",
+        "initial_quantity_kg",
+        "remaining_quantity_kg",
+        "purchase_cost_per_kg",
+        "batch_status",
+        "sold_quantity_kg",
+        "wasted_quantity_kg",
+        "source_year"
+      ]
+    },
+    "purchases.csv": {
+      "rows_2024": 1612,
+      "rows_2025": 1588,
+      "rows_combined": 3200,
+      "columns": [
+        "purchase_id",
+        "order_date",
+        "delivery_date",
+        "product_id",
+        "supplier_id",
+        "ordered_quantity_kg",
+        "received_quantity_kg",
+        "purchase_cost_per_kg",
+        "transport_cost_lkr",
+        "delivery_status",
+        "source_year"
+      ]
+    },
+    "wastage.csv": {
+      "rows_2024": 922,
+      "rows_2025": 912,
+      "rows_combined": 1834,
+      "columns": [
+        "wastage_id",
+        "date",
+        "product_id",
+        "batch_id",
+        "wasted_quantity_kg",
+        "waste_reason",
+        "estimated_waste_cost_lkr",
+        "source_year"
+      ]
+    }
+  }
+}

@@ -1,0 +1,406 @@
+{
+  "modelVersion": "v1.2.0-lgb",
+  "algorithm": "LightGBM Regressor (2024+2025 Combined Experimental)",
+  "selectedCandidate": "D1_Log1p_Base",
+  "targetTransform": "log1p",
+  "hyperparameters": {
+    "n_estimators": 600,
+    "learning_rate": 0.04,
+    "max_depth": 6,
+    "num_leaves": 31,
+    "min_child_samples": 20,
+    "subsample": 0.85,
+    "colsample_bytree": 0.85
+  },
+  "bestIteration": 267,
+  "seed": 42,
+  "trainedAt": "2026-12-01T18:14:47.692430",
+  "splitSizes": {
+    "train": 9165,
+    "val": 690,
+    "test": 690
+  },
+  "validationMetrics": {
+    "A_v1.0.0": {
+      "mae": 2.423,
+      "rmse": 3.763,
+      "wape": 12.88
+    },
+    "B_Combined_24feat": {
+      "mae": 2.388,
+      "rmse": 3.659,
+      "wape": 12.69
+    },
+    "D1_Log1p_Base": {
+      "mae": 2.268,
+      "rmse": 3.495,
+      "wape": 12.05
+    }
+  },
+  "testMetricsSummary": {
+    "A_v1.0.0_Baseline": {
+      "overall": {
+        "mae": 2.521,
+        "rmse": 3.94,
+        "wape": 12.74,
+        "bias": -0.239
+      },
+      "holiday": {
+        "mae": 3.678,
+        "rmse": 5.783,
+        "wape": 16.3,
+        "bias": -2.264
+      },
+      "promo": {
+        "mae": 3.487,
+        "rmse": 4.872,
+        "wape": 15.78,
+        "bias": -1.715
+      },
+      "stockout": {
+        "mae": 2.816,
+        "rmse": 5.085,
+        "wape": 13.94,
+        "bias": -0.88
+      }
+    },
+    "B_Combined_24feat": {
+      "overall": {
+        "mae": 2.36,
+        "rmse": 3.61,
+        "wape": 11.93,
+        "bias": 0.08
+      },
+      "holiday": {
+        "mae": 3.198,
+        "rmse": 5.053,
+        "wape": 14.17,
+        "bias": -0.622
+      },
+      "promo": {
+        "mae": 3.021,
+        "rmse": 3.885,
+        "wape": 13.67,
+        "bias": 0.115
+      },
+      "stockout": {
+        "mae": 2.659,
+        "rmse": 4.757,
+        "wape": 13.16,
+        "bias": -0.252
+      }
+    },
+    "C_C1_Raw_Base": {
+      "overall": {
+        "mae": 2.298,
+        "rmse": 3.527,
+        "wape": 11.61,
+        "bias": 0.024
+      },
+      "holiday": {
+        "mae": 3.047,
+        "rmse": 4.7,
+        "wape": 13.5,
+        "bias": -0.48
+      },
+      "promo": {
+        "mae": 2.786,
+        "rmse": 3.66,
+        "wape": 12.6,
+        "bias": -0.302
+      },
+      "stockout": {
+        "mae": 2.616,
+        "rmse": 4.648,
+        "wape": 12.94,
+        "bias": -0.219
+      }
+    },
+    "D1_D1_Log1p_Base": {
+      "overall": {
+        "mae": 2.252,
+        "rmse": 3.53,
+        "wape": 11.38,
+        "bias": -0.207
+      },
+      "holiday": {
+        "mae": 3.03,
+        "rmse": 4.737,
+        "wape": 13.42,
+        "bias": -0.838
+      },
+      "promo": {
+        "mae": 2.829,
+        "rmse": 3.698,
+        "wape": 12.8,
+        "bias": -0.611
+      },
+      "stockout": {
+        "mae": 2.476,
+        "rmse": 4.487,
+        "wape": 12.26,
+        "bias": -0.471
+      }
+    },
+    "D2_D2_NormRM28_Base": {
+      "overall": {
+        "mae": 2.283,
+        "rmse": 3.379,
+        "wape": 11.54,
+        "bias": -0.03
+      },
+      "holiday": {
+        "mae": 2.799,
+        "rmse": 4.162,
+        "wape": 12.4,
+        "bias": -0.601
+      },
+      "promo": {
+        "mae": 2.632,
+        "rmse": 3.277,
+        "wape": 11.91,
+        "bias": 0.009
+      },
+      "stockout": {
+        "mae": 2.666,
+        "rmse": 4.309,
+        "wape": 13.19,
+        "bias": -0.307
+      }
+    }
+  },
+  "generalization2024To2025": {
+    "full2025": {
+      "mae": 2.303,
+      "rmse": 3.485,
+      "wape": 12.15
+    },
+    "test2025Window": {
+      "mae": 2.368,
+      "rmse": 3.528,
+      "wape": 11.97
+    }
+  },
+  "featureCount": 37,
+  "features": [
+    "product_idx",
+    "day_of_week",
+    "day_of_month",
+    "month",
+    "day_of_year",
+    "is_weekend",
+    "is_holiday",
+    "holiday_type",
+    "is_pre_holiday",
+    "is_post_holiday",
+    "holiday_x_promo",
+    "dow_sin",
+    "dow_cos",
+    "month_sin",
+    "month_cos",
+    "doy_sin",
+    "doy_cos",
+    "temperature_c",
+    "rainfall_mm",
+    "humidity_percent",
+    "is_rainy",
+    "selling_price_per_kg",
+    "wholesale_price_per_kg",
+    "price_ratio",
+    "price_change_7d",
+    "promotion_active",
+    "lag_1",
+    "lag_2",
+    "lag_3",
+    "lag_7",
+    "lag_14",
+    "lag_28",
+    "rolling_mean_7",
+    "rolling_std_7",
+    "rolling_mean_14",
+    "rolling_mean_28",
+    "ewm_mean_7"
+  ],
+  "productWiseTest": [
+    {
+      "pid": "P001",
+      "name": "Tomato",
+      "A_wape": 14.08,
+      "B_wape": 13.53,
+      "Best_wape": 12.55,
+      "delta_wape": -1.53,
+      "A_mae": 6.456,
+      "Best_mae": 5.757,
+      "A_bias": -2.29,
+      "Best_bias": -2.311
+    },
+    {
+      "pid": "P002",
+      "name": "Carrot",
+      "A_wape": 15.03,
+      "B_wape": 12.51,
+      "Best_wape": 12.66,
+      "delta_wape": -2.37,
+      "A_mae": 3.542,
+      "Best_mae": 2.983,
+      "A_bias": -0.759,
+      "Best_bias": -0.55
+    },
+    {
+      "pid": "P003",
+      "name": "Red onion",
+      "A_wape": 11.76,
+      "B_wape": 10.58,
+      "Best_wape": 10.43,
+      "delta_wape": -1.33,
+      "A_mae": 4.832,
+      "Best_mae": 4.287,
+      "A_bias": 2.696,
+      "Best_bias": 0.948
+    },
+    {
+      "pid": "P004",
+      "name": "Potato",
+      "A_wape": 7.79,
+      "B_wape": 6.63,
+      "Best_wape": 7.05,
+      "delta_wape": -0.74,
+      "A_mae": 4.055,
+      "Best_mae": 3.67,
+      "A_bias": -0.508,
+      "Best_bias": -0.071
+    },
+    {
+      "pid": "P005",
+      "name": "Cabbage",
+      "A_wape": 13.37,
+      "B_wape": 12.64,
+      "Best_wape": 11.99,
+      "delta_wape": -1.38,
+      "A_mae": 2.641,
+      "Best_mae": 2.368,
+      "A_bias": -0.325,
+      "Best_bias": -0.23
+    },
+    {
+      "pid": "P006",
+      "name": "Beans",
+      "A_wape": 15.42,
+      "B_wape": 14.57,
+      "Best_wape": 13.1,
+      "delta_wape": -2.32,
+      "A_mae": 2.552,
+      "Best_mae": 2.167,
+      "A_bias": -0.383,
+      "Best_bias": -0.048
+    },
+    {
+      "pid": "P007",
+      "name": "Brinjal",
+      "A_wape": 13.45,
+      "B_wape": 13.0,
+      "Best_wape": 12.75,
+      "delta_wape": -0.7,
+      "A_mae": 1.992,
+      "Best_mae": 1.887,
+      "A_bias": -0.859,
+      "Best_bias": -0.312
+    },
+    {
+      "pid": "P008",
+      "name": "Green chilli",
+      "A_wape": 14.53,
+      "B_wape": 14.22,
+      "Best_wape": 14.04,
+      "delta_wape": -0.49,
+      "A_mae": 1.134,
+      "Best_mae": 1.095,
+      "A_bias": 0.14,
+      "Best_bias": 0.057
+    },
+    {
+      "pid": "P009",
+      "name": "Cucumber",
+      "A_wape": 13.91,
+      "B_wape": 14.43,
+      "Best_wape": 12.37,
+      "delta_wape": -1.54,
+      "A_mae": 1.915,
+      "Best_mae": 1.702,
+      "A_bias": -0.345,
+      "Best_bias": -0.136
+    },
+    {
+      "pid": "P010",
+      "name": "Pumpkin",
+      "A_wape": 11.93,
+      "B_wape": 11.89,
+      "Best_wape": 10.53,
+      "delta_wape": -1.4,
+      "A_mae": 2.163,
+      "Best_mae": 1.908,
+      "A_bias": -0.232,
+      "Best_bias": 0.038
+    },
+    {
+      "pid": "P011",
+      "name": "Beetroot",
+      "A_wape": 14.16,
+      "B_wape": 15.74,
+      "Best_wape": 11.87,
+      "delta_wape": -2.29,
+      "A_mae": 1.128,
+      "Best_mae": 0.945,
+      "A_bias": 0.397,
+      "Best_bias": 0.107
+    },
+    {
+      "pid": "P012",
+      "name": "Ladies' fingers",
+      "A_wape": 13.5,
+      "B_wape": 13.08,
+      "Best_wape": 12.48,
+      "delta_wape": -1.02,
+      "A_mae": 1.635,
+      "Best_mae": 1.512,
+      "A_bias": -0.549,
+      "Best_bias": -0.036
+    },
+    {
+      "pid": "P013",
+      "name": "Leeks",
+      "A_wape": 16.19,
+      "B_wape": 15.5,
+      "Best_wape": 15.22,
+      "delta_wape": -0.97,
+      "A_mae": 1.582,
+      "Best_mae": 1.487,
+      "A_bias": -0.074,
+      "Best_bias": -0.188
+    },
+    {
+      "pid": "P014",
+      "name": "Capsicum",
+      "A_wape": 15.53,
+      "B_wape": 15.1,
+      "Best_wape": 15.06,
+      "delta_wape": -0.47,
+      "A_mae": 1.107,
+      "Best_mae": 1.073,
+      "A_bias": -0.397,
+      "Best_bias": -0.058
+    },
+    {
+      "pid": "P015",
+      "name": "Cauliflower",
+      "A_wape": 16.61,
+      "B_wape": 14.44,
+      "Best_wape": 14.46,
+      "delta_wape": -2.15,
+      "A_mae": 1.083,
+      "Best_mae": 0.943,
+      "A_bias": -0.101,
+      "Best_bias": -0.308
+    }
+  ]
+}

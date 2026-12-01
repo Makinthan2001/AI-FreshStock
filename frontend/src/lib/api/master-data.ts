@@ -214,3 +214,57 @@ export async function toggleProductActive(id: string, isActive: boolean) {
   });
 }
 
+export interface CloudinaryUploadSignature {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  folder: string;
+  signature: string;
+}
+
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+export async function getProductUploadSignature() {
+  return apiClient<CloudinaryUploadSignature>('/products/upload-signature', {
+    method: 'POST',
+  });
+}
+
+export async function uploadProductImage(file: File): Promise<string> {
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    throw new Error('Please upload a JPG, PNG, WEBP, or GIF image.');
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new Error('Image size must be 5 MB or less.');
+  }
+
+  const sig = await getProductUploadSignature();
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('api_key', sig.apiKey);
+  formData.append('timestamp', String(sig.timestamp));
+  formData.append('signature', sig.signature);
+  formData.append('folder', sig.folder);
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(sig.cloudName)}/image/upload`,
+    {
+      method: 'POST',
+      body: formData,
+    },
+  );
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data?.secure_url) {
+    throw new Error(data?.error?.message || 'Failed to upload image to Cloudinary');
+  }
+
+  return data.secure_url as string;
+}
+

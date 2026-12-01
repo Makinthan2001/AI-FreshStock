@@ -1,0 +1,1208 @@
+================================================================================
+AI FRESHSTOCK — COMPLETE ROLE-BASED MANUAL BROWSER TESTING CHECKLIST
+================================================================================
+Project: AI FreshStock (Fresh Vegetable Retailer Inventory, Weighing, POS & ML)
+Document Purpose: Step-by-step manual browser testing guide for QA / User verification.
+Target Roles: ADMIN, WEIGHER, CASHIER (No Manager role exists in this system).
+Currency: LKR | Weight Unit: kg (up to 3 decimal places) | Auth: HttpOnly Cookie
+
+================================================================================
+1. GENERAL INSTRUCTIONS & ENVIRONMENT SETUP
+================================================================================
+
+1.1 Application URLs
+--------------------
+- Frontend Web App : http://localhost:3000
+- Backend API      : http://localhost:4000/v1
+  - Health Check   : http://localhost:4000/v1/health
+  - DB Readiness   : http://localhost:4000/v1/health/ready
+- ML Service (FastAPI): http://localhost:8000
+  - Health Check   : http://localhost:8000/health
+
+1.2 Startup Instructions (Before Testing)
+-----------------------------------------
+1. Start PostgreSQL (Docker container or local PostgreSQL service on port 5432).
+2. Start the ML service on port 8000 (if testing Forecasts / Replenishment / Profit Optimisation):
+   - From project root: activate Python environment in `ml-service` and run uvicorn on port 8000.
+3. Start the NestJS Backend on port 4000:
+   - `npm --prefix backend run start:dev` (or production start).
+4. Start the Next.js Frontend on port 3000:
+   - `npm --prefix frontend run dev` (or `npm --prefix frontend run start`).
+5. Confirm `http://localhost:3000/login` loads cleanly in your browser (Chrome/Edge recommended).
+
+1.3 User Accounts & Current Database Status
+-------------------------------------------
+IMPORTANT SECURITY & ACCOUNT NOTE:
+- Active ADMIN Account:
+  - Email: `admin@gmail.com`
+  - Role: `ADMIN`
+  - Password: (Use the configured Admin password; NOT stored in this document for security.)
+- Existing WEIGHER & CASHIER Accounts in Database:
+  - `weigher1` (Role: `WEIGHER`) — Currently DEACTIVATED (`isActive: false`, locked).
+  - `cashier1` (Role: `CASHIER`) — Currently DEACTIVATED (`isActive: false`, locked).
+- BEFORE running Section B (WEIGHER), Section C (CASHIER), or Section D (Cross-Role):
+  1. Log in as `admin@gmail.com`.
+  2. Navigate to **User Management** (`/users`).
+  3. Either:
+     - Option A: Click **Edit** on `weigher1` / `cashier1` to set a temporary test password (minimum 12 characters), then click **Activate**; OR
+     - Option B: Click **Add Staff User** to create fresh `WEIGHER` and `CASHIER` test accounts (password minimum 12 characters).
+  4. Note: In the login form, the `Email` field has HTML `type="email"` validation, so if you create a new staff user, use a valid email format (e.g., `weigher.test@freshstock.local`, `cashier.test@freshstock.local`) so browser email validation accepts it cleanly.
+
+1.4 How to Mark Each Test Case
+------------------------------
+- PASS       : Every step completed and the Actual Result matches Expected Result.
+- FAIL       : Any error, broken button, wrong calculation, missing UI, or unexpected behaviour.
+- BLOCKED    : Cannot run because a prerequisite step or service (e.g. ML service) is down.
+- NOT TESTED : Not executed yet.
+
+1.5 Test Data Safety Warnings
+-----------------------------
+- Use clearly identifiable test names (e.g., "QA Test Tomato", "QA Test Supplier") so you can deactivate or clean them up later.
+- Do NOT modify source dataset files or run database wipe scripts during manual testing.
+- Remember that **Audit Logs** (`/audit-logs`) are append-only and cannot be deleted.
+- Note that **Simulated Card Payment** and **Profit Optimisation** are marked `SIMULATED` and do not charge real cards.
+
+================================================================================
+SECTION A — ADMIN COMPLETE TESTING CHECKLIST
+================================================================================
+
+--------------------------------------------------------------------------------
+MODULE A1: AUTHENTICATION & PASSWORD MANAGEMENT
+--------------------------------------------------------------------------------
+
+TEST ID: ADM-AUTH-01
+ROLE: ADMIN
+MODULE: Authentication
+FEATURE: Admin Login & Redirect to Dashboard
+PRIORITY: High
+OBJECTIVE: Verify that the active ADMIN account can log in and is redirected to `/dashboard`.
+PRECONDITIONS: User is logged out; browser is on http://localhost:3000/login.
+TEST DATA: Email = admin@gmail.com | Password = (your Admin password)
+STEP-BY-STEP PROCEDURE:
+1. Open http://localhost:3000/login.
+2. Verify no demo username or password is pre-filled or displayed on the screen.
+3. Enter `admin@gmail.com` in the **Email** field.
+4. Enter your Admin password in the **Password** field.
+5. Click the eye icon inside the Password field to toggle visibility ON, then OFF.
+6. Click **Login**.
+EXPECTED RESULT:
+- Eye icon toggles password between masked dots and plain text.
+- Button briefly shows `Signing in...` loading state.
+- Browser redirects to `/dashboard`.
+- Sidebar shows all 4 Admin sections: Operations, Management, Intelligence, System.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-AUTH-02
+ROLE: ADMIN
+MODULE: Authentication
+FEATURE: Protected Route Redirect When Logged Out
+PRIORITY: High
+OBJECTIVE: Verify unauthenticated access to protected routes redirects to `/login`.
+PRECONDITIONS: User is logged out (cookies cleared or incognito window).
+TEST DATA: URL = http://localhost:3000/products
+STEP-BY-STEP PROCEDURE:
+1. Open an incognito browser window.
+2. Navigate directly to http://localhost:3000/products.
+3. Also test http://localhost:3000/users and http://localhost:3000/settings.
+EXPECTED RESULT:
+- Middleware intercepts the request because `freshstock_session` cookie is missing.
+- Browser redirects to http://localhost:3000/login without flashing protected data.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-AUTH-03
+ROLE: ADMIN
+MODULE: Settings & Security
+FEATURE: Change Own Account Password
+PRIORITY: Medium
+OBJECTIVE: Verify Admin can validate and update their password from `/settings`.
+PRECONDITIONS: Logged in as ADMIN on `/settings`.
+TEST DATA: Current Password = (current) | New Password = TestPass#2026! (12+ chars) — revert back after testing if desired.
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Settings** (`/settings`) in the System menu.
+2. Inspect the 3 live connectivity cards (`Backend & Database`, `ML Forecasting Engine`, `AI Store Assistant`).
+3. Scroll to **Change Your Account Password**.
+4. Enter Current Password, enter a short New Password (e.g., `abc`), and click **Update Password**.
+5. Now enter a valid 12+ character password in **New Password** and **Confirm New Password**, and click **Update Password**.
+EXPECTED RESULT:
+- Live connectivity cards show current status of Backend/DB, ML Engine, and AI Assistant.
+- Read-only system defaults show Currency `LKR`, Label `58 x 40 mm`, Allocation `FEFO`, Auth `HttpOnly Session Cookie`.
+- Short password triggers validation error (minimum 12 characters).
+- Valid password updates successfully with confirmation message.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-AUTH-04
+ROLE: ADMIN
+MODULE: Authentication
+FEATURE: Logout & Session Invalidation
+PRIORITY: High
+OBJECTIVE: Verify Logout clears the session and prevents Back-button access.
+PRECONDITIONS: Logged in as ADMIN.
+TEST DATA: N/A
+STEP-BY-STEP PROCEDURE:
+1. Click the **Logout** button in the sidebar/header.
+2. Verify redirect to `/login`.
+3. Press the browser **Back** button or visit `/dashboard` manually.
+EXPECTED RESULT:
+- Session cookie `freshstock_session` is cleared.
+- Browser stays on `/login` or redirects back to `/login` when visiting `/dashboard`.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+--------------------------------------------------------------------------------
+MODULE A2: ADMIN DASHBOARD
+--------------------------------------------------------------------------------
+
+TEST ID: ADM-DASH-01
+ROLE: ADMIN
+MODULE: Dashboard
+FEATURE: KPI Cards, Charts, Alerts & Refresh
+PRIORITY: High
+OBJECTIVE: Verify `/dashboard` loads live KPI metrics, charts, alerts, and recent activity.
+PRECONDITIONS: Logged in as ADMIN.
+TEST DATA: N/A
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Dashboard** (`/dashboard`).
+2. Verify the 6 KPI StatCards: `Total Revenue`, `Today's Sales`, `Available Products`, `Available Stock`, `Low Stock Items`, `Expiring Products`.
+3. Verify the charts: `Inventory Overview` and `Daily Sales Performance`.
+4. Verify the bottom cards: `AI Sales Forecast`, `Inventory Alerts & Replenishment`, and `Recent Activity`.
+5. Click the **Refresh** button.
+EXPECTED RESULT:
+- All 6 KPI cards render real numeric values (LKR / kg / counts) without NaN or errors.
+- Charts render cleanly with tooltips on hover.
+- Clicking **Refresh** reloads live data without errors.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+--------------------------------------------------------------------------------
+MODULE A3: MASTER DATA (CATEGORIES, SUPPLIERS, PRODUCTS)
+--------------------------------------------------------------------------------
+
+TEST ID: ADM-CAT-01
+ROLE: ADMIN
+MODULE: Categories
+FEATURE: Create, Edit & Deactivate/Activate Category
+PRIORITY: High
+OBJECTIVE: Verify full CRUD lifecycle for vegetable categories on `/categories`.
+PRECONDITIONS: Logged in as ADMIN on `/categories`.
+TEST DATA: Name = "QA Root Tubers", Description = "Test category for QA"
+STEP-BY-STEP PROCEDURE:
+1. Click **Add Category**.
+2. Leave Name empty and click **Create Category** to check validation.
+3. Enter `QA Root Tubers` and description `Test category for QA`, then click **Create Category**.
+4. Find `QA Root Tubers` in the table and click **Edit**, append ` Updated` to the name, and click **Update Category**.
+5. Click **Deactivate** on `QA Root Tubers Updated`, then click **Confirm Deactivation**.
+6. Click **Activate** on the same row, then **Confirm Activation**.
+EXPECTED RESULT:
+- Empty name shows validation error (`Category name is required`).
+- Category is created, edited, deactivated, and reactivated with success banners and updated table status.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-SUP-01
+ROLE: ADMIN
+MODULE: Suppliers
+FEATURE: Register, Edit & Toggle Supplier
+PRIORITY: High
+OBJECTIVE: Verify full CRUD lifecycle for suppliers on `/suppliers`.
+PRECONDITIONS: Logged in as ADMIN on `/suppliers`.
+TEST DATA: Name = "QA Green Farms", Code = "SUP-QA-01", Contact = "Nimal", Email = "qa@farms.lk", Phone = "0771234567", Lead Time = 2 days
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Suppliers** (`/suppliers`).
+2. Click **Add Supplier**.
+3. Enter the test data above and click **Register Supplier**.
+4. Click **Edit** on `QA Green Farms`, change Lead Time to `3`, and click **Update Supplier**.
+5. Click **Deactivate** -> **Confirm Deactivation**, then **Activate** -> **Confirm Activation**.
+EXPECTED RESULT:
+- Required field validation triggers if Name or Code is missing.
+- Supplier is created, updated, deactivated, and reactivated cleanly.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-PROD-01
+ROLE: ADMIN
+MODULE: Products
+FEATURE: Create, Edit, Filter & Toggle Product
+PRIORITY: High
+OBJECTIVE: Verify creating, filtering, editing, and toggling products on `/products`.
+PRECONDITIONS: Logged in as ADMIN on `/products`; at least 1 active category exists.
+TEST DATA: Name = "QA Baby Spinach", SKU = "VEG-QA-001", Selling Price = 450.00, Purchase Cost = 300.00, Shelf Life = 5 days, Safety Stock = 5 kg, Min Stock = 10 kg
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Products** (`/products`).
+2. Test the **Category Filter** dropdown and verify the table filters by category.
+3. Click **Add Product**.
+4. Fill in the test data above and click **Create Product**.
+5. Locate `QA Baby Spinach`, click **Edit**, update Min Stock to `12`, and click **Save Changes**.
+6. Click the Activate/Deactivate toggle button on `QA Baby Spinach` and confirm deactivation, then reactivate it.
+EXPECTED RESULT:
+- Product appears in the table with LKR prices and kg stock thresholds.
+- Edit persists across page refresh.
+- Toggle updates `isActive` status cleanly.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-PROD-02
+ROLE: ADMIN
+MODULE: Products
+FEATURE: Price Revision & Price Audit Trail
+PRIORITY: High
+OBJECTIVE: Verify revising a product's price with a mandatory reason and viewing its Price History.
+PRECONDITIONS: Product `QA Baby Spinach` (or any active product) exists on `/products`.
+TEST DATA: New Selling Price = 480.00, New Purchase Cost = 320.00, Reason = "Seasonal farm gate increase"
+STEP-BY-STEP PROCEDURE:
+1. On `/products`, click **Price** on `QA Baby Spinach`.
+2. Try submitting with an empty Reason to verify validation.
+3. Enter Selling Price `480.00`, Purchase Cost `320.00`, Reason `Seasonal farm gate increase`, and click **Apply Price Revision**.
+4. Click **History** on `QA Baby Spinach` to open **Price Revision History**.
+EXPECTED RESULT:
+- Price revision fails validation if Reason is empty.
+- Valid revision updates the product's price in the table.
+- **Price Revision History** modal displays the old price, new price, reason, user, and timestamp.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+--------------------------------------------------------------------------------
+MODULE A4: PURCHASES, INVENTORY, BATCHES & WASTAGE
+--------------------------------------------------------------------------------
+
+TEST ID: ADM-PUR-01
+ROLE: ADMIN
+MODULE: Purchases
+FEATURE: Create Purchase Order, Order & Receive Delivery (Batch Creation)
+PRIORITY: Critical
+OBJECTIVE: Verify creating a PO, marking it ORDERED, and receiving delivery to create an active inventory batch.
+PRECONDITIONS: At least 1 active Supplier and 1 active Product exist.
+TEST DATA: Supplier = active supplier, Product = QA Baby Spinach (or Carrots), Ordered Qty = 20 kg, Unit Cost = 300.00, Batch = "BATCH-QA-01", Expiry = 5 days from today
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Purchases** (`/purchases`).
+2. Click **New Purchase Order**.
+3. Select a Supplier, click **Add Item**, choose Product, enter `20` kg and unit cost `300.00`, then click **Create Purchase Order**.
+4. In the PO list, verify status is `DRAFT`. Click **Order** (`Mark as Ordered`) on the new PO.
+5. Verify status becomes `ORDERED`. Click **Receive** (`Receive Delivery`).
+6. Enter Received Qty `20`, Batch Number `BATCH-QA-01`, Expiry Date (5 days ahead), and click **Confirm Delivery Receipt**.
+7. Click **View Details** (eye icon) to inspect the completed PO.
+EXPECTED RESULT:
+- PO transitions cleanly: `DRAFT` -> `ORDERED` -> `RECEIVED`.
+- Inventory stock on hand for that product increases by `20.000 kg`.
+- A new `ACTIVE` batch (`BATCH-QA-01`) appears under `/batches`.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-PUR-02
+ROLE: ADMIN
+MODULE: Purchases
+FEATURE: Cancel Draft/Ordered PO & Filter by Supplier/Status
+PRIORITY: Medium
+OBJECTIVE: Verify PO filtering and cancelling a DRAFT PO.
+PRECONDITIONS: Logged in as ADMIN on `/purchases`.
+TEST DATA: Any DRAFT PO
+STEP-BY-STEP PROCEDURE:
+1. Create a small DRAFT PO (1 item, 5 kg) and leave it in `DRAFT`.
+2. Click **Cancel PO** on that row.
+3. Test the Supplier filter and Status filter dropdowns (`DRAFT`, `ORDERED`, `RECEIVED`, `CANCELLED`).
+EXPECTED RESULT:
+- Cancelled PO updates status to `CANCELLED` and does not add stock.
+- Filters accurately narrow down the Purchase Orders table.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-INV-01
+ROLE: ADMIN
+MODULE: Inventory
+FEATURE: Stock on Hand Filters, Stock Adjustment & Reconciliation Report
+PRIORITY: High
+OBJECTIVE: Verify stock search/filters, manual stock adjustment, and ledger reconciliation on `/inventory`.
+PRECONDITIONS: At least 1 product has an `ACTIVE` batch with stock > 1 kg.
+TEST DATA: Adjustment Qty = -0.500 kg, Reason = "Routine physical count discrepancy"
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Inventory** (`/inventory`).
+2. Test Search input, Category dropdown, and `Low Stock Only` toggle.
+3. Click **Adjust** on a product with an active batch.
+4. Select the batch, enter `-0.500` kg, keep/enter a reason, and click **Confirm Adjustment**.
+5. Click **Reconciliation Report** to open **Inventory Ledger Reconciliation (FR-029)**.
+EXPECTED RESULT:
+- Filters update the stock table accurately.
+- Stock on hand decreases by `0.500 kg` after adjustment.
+- Reconciliation modal displays ledger totals vs batch totals and shows whether any discrepancy exists.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-BAT-01
+ROLE: ADMIN
+MODULE: Batches & Expiry
+FEATURE: Batch Filtering & FEFO Queue Simulator
+PRIORITY: High
+OBJECTIVE: Verify batch status/product filters and the FEFO Queue Simulator on `/batches`.
+PRECONDITIONS: At least 1 product has `ACTIVE` batches.
+TEST DATA: Sim Product = product with stock, Sim Quantity = 10 kg
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Batches and Expiry** (`/batches`).
+2. Filter by Product and Status (`ACTIVE`, `DEPLETED`, `EXPIRED`).
+3. Click **FEFO Queue Simulator**.
+4. Select a product with active batches, enter `10` kg, and click **Run FEFO Allocation**.
+EXPECTED RESULT:
+- Batches are listed with expiry dates and remaining quantities.
+- FEFO Simulator shows which batch(es) would be consumed first (earliest expiry date first) without modifying actual stock.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-WAS-01
+ROLE: ADMIN
+MODULE: Wastage
+FEATURE: Record Wastage & View Summary Cards
+PRIORITY: High
+OBJECTIVE: Verify recording produce spoilage/wastage deducts batch stock and updates wastage totals.
+PRECONDITIONS: Product has an `ACTIVE` batch with > 1 kg remaining.
+TEST DATA: Qty = 0.500 kg, Reason = SPOILED, Notes = "QA bruised leaves"
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Wastage** (`/wastage`).
+2. Note the current wastage summary totals.
+3. Click **Record Wastage**.
+4. Select Product, select Batch, enter `0.500`, select Reason `SPOILED`, enter Notes, and click **Record Loss**.
+5. Test Reason and Date From/Date To filters on the wastage table.
+EXPECTED RESULT:
+- Wastage record appears in the table with calculated loss value (LKR).
+- Summary cards increment accordingly.
+- Batch remaining stock on `/batches` and `/inventory` decreases by `0.500 kg`.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+--------------------------------------------------------------------------------
+MODULE A5: ADMIN OPERATIONS MONITORING (WEIGHING, LABELS, POS, REFUNDS)
+--------------------------------------------------------------------------------
+
+TEST ID: ADM-OPS-01
+ROLE: ADMIN
+MODULE: QR Labels Registry
+FEATURE: QR Labels Inspection & Voiding
+PRIORITY: High
+OBJECTIVE: Verify `/admin/labels` inspection and voiding with mandatory reason.
+PRECONDITIONS: At least 1 `ACTIVE` weighing label exists (created by a Weigher on `/weighing`).
+TEST DATA: Void Reason = "Damaged produce removed from shop floor"
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **QR Labels** (`/admin/labels`).
+2. Filter by status (`ACTIVE`, `SOLD`, `VOID`, `EXPIRED`).
+3. Click **Inspect Label** (eye icon) or **Download QR Label** on a label to open the QR modal, then close it.
+4. On an `ACTIVE` label, click **Void**, try submitting with an empty reason, then enter `Damaged produce removed from shop floor` and click **Confirm Void**.
+EXPECTED RESULT:
+- Empty void reason is rejected (`Mandatory reason is required to void a label`).
+- Valid void changes label status to `VOID`.
+- Attempting to scan a `VOID` label at POS will later be rejected.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-OPS-02
+ROLE: ADMIN
+MODULE: POS Oversight
+FEATURE: Storewide POS & Checkout Oversight
+PRIORITY: Medium
+OBJECTIVE: Verify `/admin/pos` displays storewide sales, shift summary, search, status filter, and receipts.
+PRECONDITIONS: At least 1 completed sale exists.
+TEST DATA: Sale Number search string
+STEP-BY-STEP PROCEDURE:
+1. Navigate to `/admin/pos`.
+2. Search by a completed Sale Number (e.g., `SALE-`) and test the status filter.
+3. Click **Receipt** on a `COMPLETED` sale.
+EXPECTED RESULT:
+- Sales table and storewide shift summary load cleanly.
+- Receipt modal opens showing items, weights, LKR prices, and `SIMULATED` badge if paid via Simulated Card.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-REF-01
+ROLE: ADMIN
+MODULE: Refunds
+FEATURE: Filter, Approve & Reject Refund Requests
+PRIORITY: Medium
+OBJECTIVE: Verify `/refunds` status filtering and Approve/Reject actions.
+PRECONDITIONS: Logged in as ADMIN on `/refunds`. (Note: Cashier UI does not have a "Request Refund" button; `REQUESTED` refunds appear here when submitted via backend API `POST /v1/refunds`.)
+TEST DATA: Reject Note = "Produce was already consumed"
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Refunds** (`/refunds`).
+2. Click through status filters: `ALL`, `REQUESTED`, `APPROVED`, `REJECTED`.
+3. If a `REQUESTED` refund exists, test clicking **Approve** on one or **Reject** (with note modal) on another.
+EXPECTED RESULT:
+- Status filter updates the displayed list cleanly (or shows clean empty state if none exist).
+- Approving updates status to `APPROVED`; rejecting opens the note modal and updates status to `REJECTED`.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+--------------------------------------------------------------------------------
+MODULE A6: INTELLIGENCE (FORECASTS, REPLENISHMENT, PROFIT OPTIMISATION, AI ASSISTANT)
+--------------------------------------------------------------------------------
+
+TEST ID: ADM-ML-01
+ROLE: ADMIN
+MODULE: Demand Forecasts
+FEATURE: Run Day-Ahead Forecast & TreeSHAP Explainability Modal
+PRIORITY: High
+OBJECTIVE: Verify running ML forecasts on `/forecasts` and inspecting TreeSHAP explanations.
+PRECONDITIONS: ML service (port 8000) is running and healthy.
+TEST DATA: Target Date = tomorrow's date
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Demand Forecasts** (`/forecasts`).
+2. Inspect `"How Accurate Is Our AI?"` metrics (`Overall Prediction Error`, `Average Daily Prediction Error`, `Large Prediction Error`).
+3. Select tomorrow's date and click **Run Day-Ahead Forecast**.
+4. In `"Expected Vegetable Sales"`, click **Why?** on any product row.
+5. Expand `"Advanced AI Model Details"` and check `"Previous Forecast Runs"`.
+EXPECTED RESULT:
+- Forecast runs and populates expected demand (kg) and model version.
+- **Why?** opens the TreeSHAP Explainability Modal with top feature drivers and the non-causal notice.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-ML-02
+ROLE: ADMIN
+MODULE: Smart Replenishment
+FEATURE: Generate Recommendations, Formula Modal & 1-Click Create PO
+PRIORITY: High
+OBJECTIVE: Verify `/replenishment` recommendation generation, formula breakdown, and PO creation.
+PRECONDITIONS: Forecast exists; active suppliers exist.
+TEST DATA: Supplier = any active supplier
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Smart Replenishment** (`/replenishment`).
+2. Click **Generate Recommendations**.
+3. Filter by Status (`ALL`, `PENDING`, `APPROVED`, `ORDERED`, `REJECTED`).
+4. Click **Formula** on a recommendation row and inspect variables (`F`, `U`, `E`, `I`, `SS`, `L`, `SL`, `R_raw`, `S_max`, `R_final`), explanation, and risk flags.
+5. Click **Create PO** on a `PENDING`/`APPROVED` item, select a supplier, optionally override qty, and submit.
+EXPECTED RESULT:
+- Recommendations generate without errors.
+- Formula modal shows transparent shelf-life-aware math.
+- 1-click **Create PO** creates a `DRAFT` Purchase Order visible in `/purchases`.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-ML-03
+ROLE: ADMIN
+MODULE: Profit Optimisation
+FEATURE: Simulated Profit Comparison (Strategies A, B, C, D)
+PRIORITY: Medium
+OBJECTIVE: Verify `/profit-optimisation` simulation runs with clear `SIMULATED` labelling.
+PRECONDITIONS: Backend & ML/historical data available.
+TEST DATA: Evaluation Window = 30 days, Daily Budget Cap = 50000 LKR
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Profit Optimisation** (`/profit-optimisation`).
+2. Verify the `SIMULATED SCENARIO ANALYSIS` banner is prominently visible.
+3. Change `Evaluation Window` (7 / 14 / 30 / 60 days) and `Daily Budget Cap (Strategy D)`, then click **Apply & Run** / **Run Simulation**.
+4. Inspect the 4 strategy cards (A: Static Min/Max, B: Forecast Only, C: AI FreshStock Shelf-Life-Aware, D: Budget-Constrained AI) and charts (`Gross Profit`, `Spoilage Cost Avoidance`).
+EXPECTED RESULT:
+- Every strategy card and simulation banner clearly displays `SIMULATED`.
+- Charts and LKR comparison metrics update when parameters change.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-AI-01
+ROLE: ADMIN
+MODULE: AI Assistant
+FEATURE: Read-Only Grounded Q&A & Context Scope
+PRIORITY: Medium
+OBJECTIVE: Verify `/ai-assistant` answers questions in read-only mode without modifying DB records.
+PRECONDITIONS: OpenAI key configured (or fallback mode active) on backend.
+TEST DATA: Quick Question chip + custom prompt "Which products are expiring soon?"
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **AI Assistant** (`/ai-assistant`).
+2. Verify `Read-Only Mode` badge and Limitation & Verification Notice banner are visible.
+3. Select a **Context Scope** (`ALL`, `FORECAST`, `REPLENISHMENT`, `EXPIRY`, `SIMULATION`).
+4. Click one of the 4 Quick Question chips, then send a custom question (`min 2 chars`, `max 600 chars`) and click **Ask**.
+EXPECTED RESULT:
+- Response renders as plain text with Model badge and `Numbers Verified Against DB` (or `Fallback Applied` if OpenAI is unavailable).
+- No inventory, price, or sales records are modified.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+--------------------------------------------------------------------------------
+MODULE A7: SYSTEM (REPORTS, NOTIFICATIONS, USERS, AUDIT LOGS)
+--------------------------------------------------------------------------------
+
+TEST ID: ADM-REP-01
+ROLE: ADMIN
+MODULE: Reports
+FEATURE: Financial & Operational Reports + Sanitized CSV Export
+PRIORITY: High
+OBJECTIVE: Verify all 4 report tabs and CSV download on `/reports`.
+PRECONDITIONS: Logged in as ADMIN on `/reports`.
+TEST DATA: Date range = last 7 days to today
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Reports** (`/reports`).
+2. Switch across all 4 tabs: `Sales`, `Wastage`, `Inventory`, `Purchases`.
+3. Apply Date From / Date To filters and click **Refresh**.
+4. Click **Export Sanitized CSV** on the active tab.
+EXPECTED RESULT:
+- All 4 tabs render summary figures and tables cleanly.
+- Browser downloads a `.csv` file with sanitized cells (no formula injection).
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-NOT-01
+ROLE: ADMIN
+MODULE: Notifications
+FEATURE: Trigger System Scan, Filter, Mark Read & Delete
+PRIORITY: Medium
+OBJECTIVE: Verify alert scanning and notification lifecycle on `/notifications`.
+PRECONDITIONS: Logged in as ADMIN on `/notifications`.
+TEST DATA: N/A
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Notifications** (`/notifications`).
+2. Click **Trigger System Scan**.
+3. Filter by Type and Read Status (`ALL`, `UNREAD`, `READ`).
+4. Click **Mark Read** on an unread alert, then **Mark All Read**, and test **Delete** on a test alert.
+EXPECTED RESULT:
+- Scan reports count of low-stock and expiry alerts generated.
+- Unread badge updates when marked read; deleted alert is removed.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-USR-01
+ROLE: ADMIN
+MODULE: User Management
+FEATURE: Create, Edit, Filter & Activate/Deactivate Staff Users
+PRIORITY: Critical
+OBJECTIVE: Verify Admin can manage `WEIGHER` and `CASHIER` accounts on `/users` (also prepares accounts for Sections B & C).
+PRECONDITIONS: Logged in as ADMIN on `/users`.
+TEST DATA:
+- Weigher: Email/Username = `weigher.qa@freshstock.local`, Full Name = `QA Weigher`, Role = `WEIGHER`, Password = (12+ chars, e.g. `QaWeigher#2026!`)
+- Cashier: Email/Username = `cashier.qa@freshstock.local`, Full Name = `QA Cashier`, Role = `CASHIER`, Password = (12+ chars, e.g. `QaCashier#2026!`)
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **User Management** (`/users`).
+2. Test Role filter (`ALL`, `ADMIN`, `WEIGHER`, `CASHIER`) and Status filter (`ALL`, `ACTIVE`, `INACTIVE`).
+3. Click **Add Staff User**, create the `WEIGHER` test account above (or reactivate `weigher1` via Edit + Activate).
+4. Click **Add Staff User**, create the `CASHIER` test account above (or reactivate `cashier1` via Edit + Activate).
+5. Test **Edit** on a QA user (update Full Name) and verify **Deactivate** / **Activate** toggle works.
+EXPECTED RESULT:
+- Passwords shorter than 12 characters are rejected.
+- Both `WEIGHER` and `CASHIER` test accounts are `ACTIVE` and ready for login in Sections B & C.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: ADM-AUD-01
+ROLE: ADMIN
+MODULE: Audit Logs
+FEATURE: Search, Filter & Inspect Immutable Audit Trail
+PRIORITY: High
+OBJECTIVE: Verify `/audit-logs` records system actions and allows inspecting details.
+PRECONDITIONS: Previous Admin actions (product edit, price change, PO, etc.) have been executed.
+TEST DATA: Entity / Action filter, Search term = product name or label code
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Audit Logs** (`/audit-logs`).
+2. Filter by Entity, Action (`CREATE`, `UPDATE`, `PRICE_CHANGE`, `VOID_LABEL`, `RECORD_WASTAGE`, `COMPLETE_CHECKOUT`, `EXPORT_REPORT`), and Date range.
+3. Enter a search term and click **Search**.
+4. Click **Inspect** on any log row.
+EXPECTED RESULT:
+- Recent actions performed during testing appear in chronological order.
+- **Inspect** modal displays actor, timestamp, entity, action badge, and before/after JSON metadata.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+================================================================================
+SECTION B — WEIGHER COMPLETE TESTING CHECKLIST
+================================================================================
+PRE-CHECK: Log out of Admin and log in with your active `WEIGHER` account created/activated in ADM-USR-01.
+
+TEST ID: WGH-AUTH-01
+ROLE: WEIGHER
+MODULE: Authentication & Navigation
+FEATURE: Weigher Login, Redirect & Role-Specific Sidebar
+PRIORITY: High
+OBJECTIVE: Verify WEIGHER lands on `/weighing` and sees only Weigher navigation items.
+PRECONDITIONS: Active `WEIGHER` account exists; logged out.
+TEST DATA: Weigher email/username & password
+STEP-BY-STEP PROCEDURE:
+1. Open http://localhost:3000/login.
+2. Log in with the `WEIGHER` account.
+3. Inspect the sidebar navigation links.
+EXPECTED RESULT:
+- Redirects directly to `/weighing`.
+- Sidebar shows ONLY: `Weighing Station` (`/weighing`), `Label History` (`/labels`), `My Activity` (`/weigher/activity`).
+- No Admin or Cashier menu items are visible.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: WGH-STN-01
+ROLE: WEIGHER
+MODULE: Weighing Station
+FEATURE: Product Search, Weight Presets, Keypad & Generate QR Label
+PRIORITY: Critical
+OBJECTIVE: Verify weighing produce and generating a server-authoritative QR label on `/weighing`.
+PRECONDITIONS: Logged in as WEIGHER; active products exist with active stock.
+TEST DATA: Product = Carrots (or any active vegetable), Weight = 1.500 kg
+STEP-BY-STEP PROCEDURE:
+1. On `/weighing`, type a product name or SKU in the search box and select the product card.
+2. Verify the Selected Item banner shows the product name and LKR/kg price.
+3. Click quick preset `+1.0kg` and `+0.5kg` (or use the touch keypad `1`, `.`, `5`) so Net Weight reads `1.500`.
+4. Test `Clear Weight` and backspace button, then set weight back to `1.500`.
+5. Click **Generate & Print QR Label**.
+6. In the `QrLabelModal`, inspect the QR code, label code (`LBL-...`), weight (`1.500 kg`), and server-calculated total amount (LKR).
+7. Record the Label Code for Cashier testing: `LBL-______________`.
+8. Test **Download QR PNG** / **Download Label** and close the modal.
+EXPECTED RESULT:
+- Server generates a unique `LBL-...` code and calculates total amount authoritatively (Zero Client Trust).
+- Modal displays printable QR label and download options work.
+- `Reprint Last (LBL-...)` button appears below Generate button.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: WGH-STN-02
+ROLE: WEIGHER
+MODULE: Weighing Station
+FEATURE: Reprint Last Label & Print Count Audit
+PRIORITY: Medium
+OBJECTIVE: Verify reprinting a label increments `printCount` for shrink audit tracking.
+PRECONDITIONS: At least 1 label generated in WGH-STN-01.
+TEST DATA: Last generated label
+STEP-BY-STEP PROCEDURE:
+1. On `/weighing`, click **Reprint Last (LBL-...)**.
+2. Close the modal and navigate to **Label History** (`/labels`).
+EXPECTED RESULT:
+- Reprint succeeds and opens the QR modal.
+- In `/labels`, the Print Audit column for that label shows `2 (Reprinted)`.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: WGH-HIS-01
+ROLE: WEIGHER
+MODULE: Label History
+FEATURE: Filter, View, Download & Reprint from History Table
+PRIORITY: High
+OBJECTIVE: Verify `/labels` displays generated labels, status filters, and modal actions.
+PRECONDITIONS: Logged in as WEIGHER on `/labels`.
+TEST DATA: Status filters: `ALL`, `ACTIVE`, `SOLD`, `VOID`, `EXPIRED`
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Label History** (`/labels`).
+2. Test filtering by status (`ACTIVE`, `SOLD`, `VOID`, `EXPIRED`).
+3. Click **View Label** (eye icon), **Download QR Label**, and **Reprint** on an `ACTIVE` label.
+4. Click **Refresh**.
+EXPECTED RESULT:
+- Table filters accurately by status.
+- View/Download modal opens cleanly; Reprint increments copy count.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: WGH-ACT-01
+ROLE: WEIGHER
+MODULE: My Activity
+FEATURE: Shift Metrics & Label Lifecycle Distribution
+PRIORITY: Medium
+OBJECTIVE: Verify `/weigher/activity` reflects today's weighing counts and kg totals.
+PRECONDITIONS: At least 1 label weighed today.
+TEST DATA: N/A
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **My Activity** (`/weigher/activity`).
+2. Inspect `Labels Issued Today`, `Total Weighed (kg)`, and `Today's Label Lifecycle Distribution`.
+3. Click **Refresh**, then click **Go to Weighing Station**.
+EXPECTED RESULT:
+- Counts and total kg match the labels generated today.
+- `Go to Weighing Station` navigates to `/weighing`.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: WGH-SEC-01
+ROLE: WEIGHER
+MODULE: Role Access Control
+FEATURE: Deny Access to Admin & Cashier Routes
+PRIORITY: Critical
+OBJECTIVE: Verify WEIGHER cannot access Admin or Cashier pages or APIs.
+PRECONDITIONS: Logged in as WEIGHER.
+TEST DATA: URLs = `/dashboard`, `/users`, `/products`, `/pos`, `/refunds`
+STEP-BY-STEP PROCEDURE:
+1. Manually type `http://localhost:3000/dashboard` in the browser address bar.
+2. Repeat for `/users`, `/products`, `/pos`, and `/refunds`.
+EXPECTED RESULT:
+- Access is denied (redirected or 403 Forbidden UI shown); no Admin/Cashier data is accessible.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+================================================================================
+SECTION C — CASHIER COMPLETE TESTING CHECKLIST
+================================================================================
+PRE-CHECK: Log out of Weigher and log in with your active `CASHIER` account created/activated in ADM-USR-01.
+
+TEST ID: CSH-AUTH-01
+ROLE: CASHIER
+MODULE: Authentication & Navigation
+FEATURE: Cashier Login, Redirect & Role-Specific Sidebar
+PRIORITY: High
+OBJECTIVE: Verify CASHIER lands on `/pos` and sees only Cashier navigation items.
+PRECONDITIONS: Active `CASHIER` account exists; logged out.
+TEST DATA: Cashier email/username & password
+STEP-BY-STEP PROCEDURE:
+1. Open http://localhost:3000/login.
+2. Log in with the `CASHIER` account.
+3. Inspect the sidebar navigation links.
+EXPECTED RESULT:
+- Redirects directly to `/pos`.
+- Sidebar shows ONLY: `POS Checkout` (`/pos`), `Receipts` (`/receipts`), `My Sales` (`/sales`), `Shift Summary` (`/shift`).
+- No Admin or Weigher menu items are visible.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: CSH-POS-01
+ROLE: CASHIER
+MODULE: POS Checkout
+FEATURE: Scan/Enter QR Label Code, Add to Cart & Remove Item
+PRIORITY: Critical
+OBJECTIVE: Verify adding an `ACTIVE` weighing label to cart and removing it on `/pos`.
+PRECONDITIONS: Logged in as CASHIER on `/pos`; at least 1 `ACTIVE` label exists (from WGH-STN-01).
+TEST DATA: Active Label Code = `LBL-...`
+STEP-BY-STEP PROCEDURE:
+1. On `/pos`, verify cart initially shows empty state (`Cart is empty`).
+2. Type or scan the `ACTIVE` label code into `Scan or enter label code...` and click **Add Item** (or press Enter).
+3. Verify the item appears in the Checkout Cart table with product name, SKU, label code, weight (kg), unit price (LKR/kg), and line total (LKR).
+4. Click the **Trash** icon on the cart row to remove the item.
+5. Re-add the `ACTIVE` label code back into the cart.
+EXPECTED RESULT:
+- Adding the label locks/associates it to the active draft sale and updates Total Payable (LKR) and Total Net Weight (kg).
+- Removing the item returns it cleanly and resets totals; re-adding works.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: CSH-POS-02
+ROLE: CASHIER
+MODULE: POS Checkout
+FEATURE: Camera / QR Image Scanner Modal
+PRIORITY: Medium
+OBJECTIVE: Verify the **Camera** scanner modal opens and supports webcam or QR image upload.
+PRECONDITIONS: Logged in as CASHIER on `/pos`; downloaded QR PNG from WGH-STN-01 available.
+TEST DATA: Downloaded QR PNG file
+STEP-BY-STEP PROCEDURE:
+1. On `/pos`, click the **Camera** button next to the label input.
+2. In `CameraScannerModal`, test uploading the saved QR PNG image (or webcam scan if camera is attached).
+EXPECTED RESULT:
+- Modal opens cleanly without crashing.
+- Uploading a valid QR PNG decodes the `LBL-...` code and adds the item (or closes cleanly if cancelled).
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: CSH-POS-03
+ROLE: CASHIER
+MODULE: POS Checkout
+FEATURE: Cash Payment Checkout & Receipt Modal
+PRIORITY: Critical
+OBJECTIVE: Verify completing a sale via **Cash Payment** and printing/viewing the receipt.
+PRECONDITIONS: Cart has at least 1 `ACTIVE` label on `/pos`.
+TEST DATA: Cash Tendered >= Total Payable
+STEP-BY-STEP PROCEDURE:
+1. With at least 1 item in the cart, click **Cash Payment**.
+2. In `CashPaymentModal`, enter Cash Tendered equal to or greater than Total Payable (verify change calculation).
+3. Click Complete / Confirm Cash Payment.
+4. Inspect the `ReceiptModal` that opens automatically (`SALE-...`, cashier, items, weights, LKR total, cash tendered, change).
+5. Close the receipt modal.
+EXPECTED RESULT:
+- Checkout completes; `ReceiptModal` displays accurate server totals and change.
+- Cart resets to empty for the next customer.
+- The scanned label's status becomes `SOLD`.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: CSH-POS-04
+ROLE: CASHIER
+MODULE: POS Checkout
+FEATURE: SIMULATED Card Payment Checkout & Receipt Badge
+PRIORITY: Critical
+OBJECTIVE: Verify completing a sale via **SIMULATED Card Payment** clearly marks the transaction `SIMULATED`.
+PRECONDITIONS: Generate a new `ACTIVE` label (or have another active label ready) and add it to `/pos` cart.
+TEST DATA: Any `ACTIVE` label
+STEP-BY-STEP PROCEDURE:
+1. Add an `ACTIVE` label to the cart on `/pos`.
+2. Click **SIMULATED Card Payment**.
+3. Complete the simulated card modal (verify NO real card number/CVV is stored or required to be real).
+4. Inspect the `ReceiptModal`.
+EXPECTED RESULT:
+- Payment modal and resulting `ReceiptModal` clearly display the `SIMULATED` badge.
+- Sale completes, receipt number `SALE-...` is issued, and label becomes `SOLD`.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: CSH-POS-05
+ROLE: CASHIER
+MODULE: POS Checkout
+FEATURE: Cancel Checkout
+PRIORITY: Medium
+OBJECTIVE: Verify **Cancel Checkout** discards the draft sale and releases scanned labels.
+PRECONDITIONS: Add an `ACTIVE` label to `/pos` cart.
+TEST DATA: Active Label Code
+STEP-BY-STEP PROCEDURE:
+1. Add an `ACTIVE` label to the cart.
+2. Click **Cancel Checkout** below the payment buttons.
+3. Re-enter the same `ACTIVE` label code into the scanner box.
+EXPECTED RESULT:
+- Cart clears immediately.
+- The label remains `ACTIVE` and can be scanned again for a new cart.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: CSH-REC-01
+ROLE: CASHIER
+MODULE: Receipts & My Sales
+FEATURE: Search Receipts, View/Reprint & Filter Sales History
+PRIORITY: High
+OBJECTIVE: Verify `/receipts` and `/sales` list completed sales and open `ReceiptModal`.
+PRECONDITIONS: At least 1 completed sale from CSH-POS-03 / CSH-POS-04.
+TEST DATA: Sale Number `SALE-...`
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Receipts** (`/receipts`).
+2. Search by `SALE-...` number and verify `CASH` / `SIMULATED` payment badges.
+3. Click **View / Reprint** to open `ReceiptModal`, then close it.
+4. Navigate to **My Sales** (`/sales`), test search and status filter, and click **Receipt** on a completed sale.
+EXPECTED RESULT:
+- Both pages list completed transactions accurately and open the receipt modal cleanly.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: CSH-SHF-01
+ROLE: CASHIER
+MODULE: Shift Summary
+FEATURE: Shift Tally, Cash Drawer Reconciliation & Print Report
+PRIORITY: High
+OBJECTIVE: Verify `/shift` totals match today's Cash and Simulated Card sales and calculate drawer variance.
+PRECONDITIONS: Completed at least 1 Cash sale and 1 Simulated Card sale today.
+TEST DATA: Opening Float = 5000.00, Actual Cash = (5000 + today's cash sales)
+STEP-BY-STEP PROCEDURE:
+1. Navigate to **Shift Summary** (`/shift`).
+2. Click **Refresh Tally**.
+3. Verify `Cash Sales` and `Simulated Card Sales` match CSH-POS-03 and CSH-POS-04.
+4. In `Cash Drawer Balance Reconciliation`, enter Opening Float `5000.00` and Actual Cash matching Expected Cash, then test entering a mismatched Actual Cash (e.g., `100` less).
+5. Click **Print Shift Handover Report**.
+EXPECTED RESULT:
+- Expected Cash in Drawer = Opening Float + Cash Sales.
+- Cash Difference shows `0.00` when matched and shows the exact shortage/overage when mismatched.
+- Print dialog opens cleanly.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: CSH-SEC-01
+ROLE: CASHIER
+MODULE: Role Access Control
+FEATURE: Deny Access to Admin & Weigher Routes
+PRIORITY: Critical
+OBJECTIVE: Verify CASHIER cannot access Admin or Weigher pages.
+PRECONDITIONS: Logged in as CASHIER.
+TEST DATA: URLs = `/dashboard`, `/users`, `/products`, `/weighing`, `/labels`, `/refunds`
+STEP-BY-STEP PROCEDURE:
+1. Manually visit `http://localhost:3000/dashboard`, `/users`, `/weighing`, and `/refunds`.
+EXPECTED RESULT:
+- Access is denied (redirected or 403 Forbidden UI shown); Cashier cannot view Admin or Weigher pages.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+================================================================================
+SECTION D — CROSS-ROLE END-TO-END WORKFLOWS
+================================================================================
+
+TEST ID: E2E-FLOW-01
+ROLE: ADMIN -> WEIGHER -> CASHIER -> ADMIN
+MODULE: Full Retail Lifecycle
+FEATURE: Purchase Receive -> Weigh Label -> POS Sale -> Stock/FEFO/Audit Verification
+PRIORITY: Critical
+OBJECTIVE: Verify the complete produce lifecycle across all 3 roles with exact kg and LKR consistency.
+PRECONDITIONS: Active ADMIN, WEIGHER, and CASHIER accounts; active supplier and product.
+TEST DATA: Product = Carrots (or QA Baby Spinach), PO Receive = 10.000 kg, Weigh Label = 2.000 kg
+STEP-BY-STEP PROCEDURE:
+1. [ADMIN] Note starting stock on `/inventory` for the test product.
+2. [ADMIN] On `/purchases`, create, order, and receive a PO for `10.000 kg` (creates an `ACTIVE` batch).
+3. [WEIGHER] Log in as WEIGHER, open `/weighing`, weigh `2.000 kg` of that product, and generate a QR label (`LBL-...`).
+4. [CASHIER] Log in as CASHIER, open `/pos`, scan/enter that `LBL-...` code, and complete **Cash Payment**.
+5. [ADMIN] Log in as ADMIN and check:
+   - `/admin/labels`: verify label status is `SOLD`.
+   - `/inventory` & `/batches`: verify stock increased by `10.000 kg` from PO and decreased by `2.000 kg` from sale (net `+8.000 kg` via FEFO).
+   - `/admin/pos` & `/dashboard`: verify sale revenue and today's sales updated.
+   - `/audit-logs`: verify PO receive, label creation, and `COMPLETE_CHECKOUT` are logged.
+EXPECTED RESULT:
+- Every transition updates inventory, batch FEFO remaining weight, label status, sales revenue, and audit trail consistently with zero rounding/floating-point errors.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: E2E-FLOW-02
+ROLE: ADMIN -> WEIGHER -> CASHIER
+MODULE: Price Revision Integrity
+FEATURE: Admin Price Change Does Not Alter Historical Labels
+PRIORITY: High
+OBJECTIVE: Verify that changing a product's selling price affects new labels only, not previously printed labels.
+PRECONDITIONS: Active ADMIN, WEIGHER, CASHIER accounts.
+TEST DATA: Old Price = 480.00, New Price = 550.00, Weight = 1.000 kg
+STEP-BY-STEP PROCEDURE:
+1. [WEIGHER] Generate Label #1 for `1.000 kg` at the current price (e.g., LKR 480.00). Note total = LKR 480.00.
+2. [ADMIN] On `/products`, revise the product's Selling Price to `550.00` with a reason.
+3. [WEIGHER] Generate Label #2 for `1.000 kg`. Verify Label #2 total = LKR 550.00.
+4. [CASHIER] Scan both Label #1 and Label #2 at `/pos`.
+EXPECTED RESULT:
+- Label #1 still charges LKR 480.00 (price captured at weighing time).
+- Label #2 charges LKR 550.00.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: E2E-FLOW-03
+ROLE: ADMIN -> CASHIER
+MODULE: Voided Label Guard
+FEATURE: Admin Voids Active Label -> Cashier POS Rejects Scan
+PRIORITY: High
+OBJECTIVE: Verify a label voided by Admin cannot be sold at Cashier POS.
+PRECONDITIONS: An `ACTIVE` label exists.
+TEST DATA: Active Label Code `LBL-...`
+STEP-BY-STEP PROCEDURE:
+1. [ADMIN] On `/admin/labels`, void the `ACTIVE` label with reason `QA void test`.
+2. [CASHIER] On `/pos`, enter/scan that voided `LBL-...` code and click **Add Item**.
+EXPECTED RESULT:
+- POS rejects the scan with a clear error message (label is VOID / not available for sale).
+- Item is NOT added to the cart.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+================================================================================
+SECTION E — VALIDATION & NEGATIVE TESTING MATRIX
+================================================================================
+
+TEST ID: NEG-01
+ROLE: ALL (Unauthenticated)
+MODULE: Login Validation & Error Handling
+FEATURE: Empty Fields, Invalid Email, Wrong Password & Rate Limit
+PRIORITY: High
+OBJECTIVE: Verify login form client validation and backend 401/429 error messages.
+PRECONDITIONS: Logged out on `/login`.
+TEST DATA: Invalid email = `not-an-email`, Wrong password = `WrongPassword123!`
+STEP-BY-STEP PROCEDURE:
+1. Click **Login** with empty Email and Password.
+2. Enter `not-an-email` in Email and click **Login**.
+3. Enter `admin@gmail.com` and `WrongPassword123!` and click **Login**.
+EXPECTED RESULT:
+- Empty submit shows `Email is required` and `Password is required`.
+- Invalid email shows `Please enter a valid email address` (or native email tooltip).
+- Wrong password displays `Invalid credentials.` without leaking whether email or password was wrong.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: NEG-02
+ROLE: WEIGHER
+MODULE: Weighing Validation
+FEATURE: Zero, Negative, or Over-Limit Weight (> 50 kg)
+PRIORITY: High
+OBJECTIVE: Verify `/weighing` prevents invalid weights (`<= 0` or `> 50 kg`).
+PRECONDITIONS: Logged in as WEIGHER on `/weighing`.
+TEST DATA: Weight = `0.000 kg`, Weight = `55.000 kg`
+STEP-BY-STEP PROCEDURE:
+1. Select a product and leave weight at `0.000`. Check **Generate & Print QR Label** button state.
+2. Enter `55` via the keypad and try to click **Generate & Print QR Label**.
+EXPECTED RESULT:
+- At `0.000 kg`, the Generate button is disabled.
+- Weights over `50 kg` are blocked with a validation error (allowed range `0.001 - 50 kg`).
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: NEG-03
+ROLE: CASHIER
+MODULE: POS Double-Scan & Invalid Code Guard
+FEATURE: Duplicate Scan in Same Cart, Already Sold Label & Non-Existent Code
+PRIORITY: Critical
+OBJECTIVE: Verify POS blocks duplicate, sold, or fake label codes.
+PRECONDITIONS: Logged in as CASHIER on `/pos`; 1 `ACTIVE` label and 1 `SOLD` label available.
+TEST DATA: Fake code = `LBL-99999999-000000`, `SOLD` label from CSH-POS-03, `ACTIVE` label
+STEP-BY-STEP PROCEDURE:
+1. Enter `LBL-99999999-000000` and click **Add Item**.
+2. Enter a `SOLD` label code and click **Add Item**.
+3. Add an `ACTIVE` label to cart, then immediately enter the SAME `ACTIVE` label code again and click **Add Item**.
+EXPECTED RESULT:
+- Fake code shows a clear "not found" error.
+- `SOLD` label is rejected (cannot be sold twice).
+- Scanning the same `ACTIVE` label twice is blocked by the double-scan guard.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: NEG-04
+ROLE: CASHIER
+MODULE: POS Cash Payment Validation
+FEATURE: Insufficient Cash Tendered
+PRIORITY: High
+OBJECTIVE: Verify Cash Payment cannot complete if Cash Tendered < Total Payable.
+PRECONDITIONS: Cart has at least 1 item on `/pos`.
+TEST DATA: Cash Tendered = 1.00 LKR (less than Total Payable)
+STEP-BY-STEP PROCEDURE:
+1. Open **Cash Payment** modal.
+2. Enter `1.00` as Cash Tendered.
+3. Try clicking the Confirm/Complete payment button.
+EXPECTED RESULT:
+- Confirm button is disabled or shows insufficient cash validation error; sale is NOT completed.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+TEST ID: NEG-05
+ROLE: ADMIN
+MODULE: Wastage & Inventory Validation
+FEATURE: Wastage Exceeding Available Batch Stock
+PRIORITY: High
+OBJECTIVE: Verify recording wastage greater than a batch's remaining kg is rejected.
+PRECONDITIONS: Logged in as ADMIN on `/wastage`.
+TEST DATA: Quantity = `99999` kg
+STEP-BY-STEP PROCEDURE:
+1. Open **Record Wastage** modal.
+2. Select a product and an active batch.
+3. Enter `99999` kg and click **Record Loss**.
+EXPECTED RESULT:
+- Backend/UI rejects the request with an insufficient batch stock error; stock does not go negative.
+ACTUAL RESULT: __________________
+STATUS: [ ] PASS  [ ] FAIL  [ ] BLOCKED  [ ] NOT TESTED
+BUG DESCRIPTION:
+SCREENSHOT / EVIDENCE:
+
+================================================================================
+SECTION F — TEST EXECUTION SUMMARY & TRACKING TABLE
+================================================================================
+
+Summary Metrics (Fill after completing manual testing):
+- Tester Name        : ____________________________
+- Test Date          : ____________________________
+- Environment        : Local (Frontend :3000 | Backend :4000 | ML :8000)
+- Total Test Cases   : 48
+- Passed             : ______
+- Failed             : ______
+- Blocked            : ______
+- Not Tested         : ______
+
+| Test ID     | Role    | Feature                                          | Status     | Bug |
+|-------------|---------|--------------------------------------------------|------------|-----|
+| ADM-AUTH-01 | ADMIN   | Admin Login & Redirect to Dashboard              | NOT TESTED |     |
+| ADM-AUTH-02 | ADMIN   | Protected Route Redirect When Logged Out         | NOT TESTED |     |
+| ADM-AUTH-03 | ADMIN   | Change Own Account Password                      | NOT TESTED |     |
+| ADM-AUTH-04 | ADMIN   | Logout & Session Invalidation                    | NOT TESTED |     |
+| ADM-DASH-01 | ADMIN   | KPI Cards, Charts, Alerts & Refresh              | NOT TESTED |     |
+| ADM-CAT-01  | ADMIN   | Create, Edit & Deactivate/Activate Category      | NOT TESTED |     |
+| ADM-SUP-01  | ADMIN   | Register, Edit & Toggle Supplier                 | NOT TESTED |     |
+| ADM-PROD-01 | ADMIN   | Create, Edit, Filter & Toggle Product            | NOT TESTED |     |
+| ADM-PROD-02 | ADMIN   | Price Revision & Price Audit Trail               | NOT TESTED |     |
+| ADM-PUR-01  | ADMIN   | Create PO, Order & Receive Delivery (Batch)      | NOT TESTED |     |
+| ADM-PUR-02  | ADMIN   | Cancel Draft PO & Filter by Supplier/Status      | NOT TESTED |     |
+| ADM-INV-01  | ADMIN   | Stock Filters, Adjustment & Reconciliation       | NOT TESTED |     |
+| ADM-BAT-01  | ADMIN   | Batch Filtering & FEFO Queue Simulator           | NOT TESTED |     |
+| ADM-WAS-01  | ADMIN   | Record Wastage & View Summary Cards              | NOT TESTED |     |
+| ADM-OPS-01  | ADMIN   | Admin Weighing Overview & QR Labels Voiding      | NOT TESTED |     |
+| ADM-OPS-02  | ADMIN   | Storewide POS & Checkout Oversight               | NOT TESTED |     |
+| ADM-REF-01  | ADMIN   | Filter, Approve & Reject Refund Requests         | NOT TESTED |     |
+| ADM-ML-01   | ADMIN   | Run Day-Ahead Forecast & TreeSHAP Explainability | NOT TESTED |     |
+| ADM-ML-02   | ADMIN   | Smart Replenishment, Formula & 1-Click Create PO | NOT TESTED |     |
+| ADM-ML-03   | ADMIN   | Simulated Profit Comparison (Strategies A-D)     | NOT TESTED |     |
+| ADM-AI-01   | ADMIN   | AI Assistant Read-Only Grounded Q&A              | NOT TESTED |     |
+| ADM-REP-01  | ADMIN   | Financial/Operational Reports & Sanitized CSV    | NOT TESTED |     |
+| ADM-NOT-01  | ADMIN   | Trigger System Scan, Filter, Mark Read & Delete  | NOT TESTED |     |
+| ADM-USR-01  | ADMIN   | Create, Edit & Activate/Deactivate Staff Users   | NOT TESTED |     |
+| ADM-AUD-01  | ADMIN   | Search, Filter & Inspect Immutable Audit Trail   | NOT TESTED |     |
+| WGH-AUTH-01 | WEIGHER | Weigher Login, Redirect & Role-Specific Sidebar  | NOT TESTED |     |
+| WGH-STN-01  | WEIGHER | Product Search, Presets, Keypad & Generate Label | NOT TESTED |     |
+| WGH-STN-02  | WEIGHER | Reprint Last Label & Print Count Audit           | NOT TESTED |     |
+| WGH-HIS-01  | WEIGHER | Label History Filter, View, Download & Reprint   | NOT TESTED |     |
+| WGH-ACT-01  | WEIGHER | My Station Activity Metrics & Lifecycle          | NOT TESTED |     |
+| WGH-SEC-01  | WEIGHER | Deny Access to Admin & Cashier Routes            | NOT TESTED |     |
+| CSH-AUTH-01 | CASHIER | Cashier Login, Redirect & Role-Specific Sidebar  | NOT TESTED |     |
+| CSH-POS-01  | CASHIER | Scan/Enter Label Code, Add to Cart & Remove Item | NOT TESTED |     |
+| CSH-POS-02  | CASHIER | Camera / QR Image Scanner Modal                  | NOT TESTED |     |
+| CSH-POS-03  | CASHIER | Cash Payment Checkout & Receipt Modal            | NOT TESTED |     |
+| CSH-POS-04  | CASHIER | SIMULATED Card Payment Checkout & Receipt Badge  | NOT TESTED |     |
+| CSH-POS-05  | CASHIER | Cancel Checkout & Release Scanned Labels         | NOT TESTED |     |
+| CSH-REC-01  | CASHIER | Search Receipts, View/Reprint & Sales History    | NOT TESTED |     |
+| CSH-SHF-01  | CASHIER | Shift Tally, Cash Drawer Reconciliation & Print  | NOT TESTED |     |
+| CSH-SEC-01  | CASHIER | Deny Access to Admin & Weigher Routes            | NOT TESTED |     |
+| E2E-FLOW-01 | ALL     | PO Receive -> Weigh -> POS Sale -> Stock/Audit   | NOT TESTED |     |
+| E2E-FLOW-02 | ALL     | Price Revision Does Not Alter Historical Labels  | NOT TESTED |     |
+| E2E-FLOW-03 | ALL     | Admin Voids Label -> Cashier POS Rejects Scan    | NOT TESTED |     |
+| NEG-01      | ALL     | Login Validation & Invalid Credentials Error     | NOT TESTED |     |
+| NEG-02      | WEIGHER | Weighing Zero, Negative or Over-Limit (> 50 kg)  | NOT TESTED |     |
+| NEG-03      | CASHIER | POS Duplicate Scan, Sold Label & Fake Code Guard | NOT TESTED |     |
+| NEG-04      | CASHIER | Insufficient Cash Tendered Validation            | NOT TESTED |     |
+| NEG-05      | ADMIN   | Wastage Exceeding Available Batch Stock          | NOT TESTED |     |
+
+================================================================================
+END OF MANUAL BROWSER TESTING CHECKLIST
+================================================================================

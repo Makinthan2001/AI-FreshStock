@@ -182,7 +182,7 @@ export class ForecastsService {
    */
   async getLatestForecastRun() {
     const latest = await this.prisma.forecastRun.findFirst({
-      orderBy: { runDate: 'desc' },
+      orderBy: [{ runDate: 'desc' }, { createdAt: 'desc' }],
       include: {
         results: {
           include: {

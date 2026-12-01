@@ -176,7 +176,7 @@ export default function ForecastsPage() {
     : -21.7;
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-4 p-4 sm:p-5">
       {/* 1. Page Header */}
       <PageHeader
         title="AI Sales Forecast"
@@ -253,225 +253,180 @@ export default function ForecastsPage() {
         </div>
       )}
 
-      {/* 2. Simplified Accuracy Section: "How Accurate Is Our AI?" */}
+      {/* 2. Compact Forecast Accuracy & Technical Details */}
       {metrics && (
-        <div className="rounded-xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50/50 via-teal-50/30 to-blue-50/40 p-5 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-emerald-200/50">
-            <div>
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-emerald-700" />
-                <h3 className="text-base font-bold text-foreground">
-                  How Accurate Is Our AI?
-                </h3>
-                <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                  Running
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-xs space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-[#1E293B]">
+                Forecast Accuracy
+              </h3>
+              <span className="inline-flex items-center rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-semibold text-[#166534]">
+                Running
+              </span>
+              <span className="font-mono text-[11px] text-[#64748B]">
+                {metrics.modelVersion}
+              </span>
+            </div>
+            <span className="text-[11px] text-[#64748B]">
+              Historical Test Comparison
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {/* WAPE */}
+            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAF5]/70 px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#64748B] flex items-center">
+                  WAPE
+                  <InfoTooltip text="Overall prediction error as a percentage of total test sales. Lower is better." />
+                </span>
+                <span className="text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] px-1.5 py-0.5 rounded">
+                  {wapeDiff.toFixed(1)}% vs Basic
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Our AI performed better than a basic forecasting method during testing.
-              </p>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-lg font-bold text-[#166534] tabular-nums">
+                  {metrics.testMetrics.wape.toFixed(2)}%
+                </span>
+                <span className="text-xs text-[#64748B]">
+                  (Basic: {metrics.baselineComparison?.seasonalNaive7?.wape.toFixed(2)}%)
+                </span>
+              </div>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-white/80 px-2.5 py-1 rounded-md border">
-              <span>Historical Test Comparison</span>
+            {/* MAE */}
+            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAF5]/70 px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#64748B] flex items-center">
+                  MAE
+                  <InfoTooltip text="Average daily prediction error per product in kilograms. Lower is better." />
+                </span>
+                <span className="text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] px-1.5 py-0.5 rounded">
+                  {maeDiff.toFixed(1)}% vs Basic
+                </span>
+              </div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-lg font-bold text-[#166534] tabular-nums">
+                  {metrics.testMetrics.mae.toFixed(3)} kg
+                </span>
+                <span className="text-xs text-[#64748B]">
+                  (Basic: {metrics.baselineComparison?.seasonalNaive7?.mae.toFixed(3)} kg)
+                </span>
+              </div>
+            </div>
+
+            {/* RMSE */}
+            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAF5]/70 px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#64748B] flex items-center">
+                  RMSE
+                  <InfoTooltip text="Root Mean Squared Error, highlighting larger prediction mistakes. Lower is better." />
+                </span>
+                <span className="text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] px-1.5 py-0.5 rounded">
+                  {rmseDiff.toFixed(1)}% vs Basic
+                </span>
+              </div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-lg font-bold text-[#166534] tabular-nums">
+                  {metrics.testMetrics.rmse.toFixed(3)} kg
+                </span>
+                <span className="text-xs text-[#64748B]">
+                  (Basic: {metrics.baselineComparison?.seasonalNaive7?.rmse.toFixed(3)} kg)
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
-            {/* Metric 1: Overall Prediction Error */}
-            <div className="rounded-lg bg-white/90 p-4 border shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-muted-foreground flex items-center">
-                  Overall Prediction Error
-                  <InfoTooltip text="Shows how far the AI predictions were from actual sales during testing. Lower is better." />
-                </span>
-                <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  {wapeDiff.toFixed(1)}% vs Basic Forecast
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-extrabold text-foreground">
-                  {metrics.testMetrics.wape.toFixed(1)}%
-                </span>
-                <span className="text-xs text-muted-foreground line-through">
-                  {metrics.baselineComparison?.seasonalNaive7?.wape.toFixed(1)}% (Basic)
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1.5 leading-snug">
-                Across our test sales data, the total prediction error was about {metrics.testMetrics.wape.toFixed(1)}% of actual sales.
-              </p>
-            </div>
-
-            {/* Metric 2: Average Daily Prediction Error */}
-            <div className="rounded-lg bg-white/90 p-4 border shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-muted-foreground flex items-center">
-                  Average Daily Prediction Error
-                  <InfoTooltip text="Shows the average prediction mistake in kilograms." />
-                </span>
-                <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  {maeDiff.toFixed(1)}% vs Basic Forecast
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-extrabold text-foreground">
-                  {metrics.testMetrics.mae.toFixed(2)} kg
-                </span>
-                <span className="text-xs text-muted-foreground line-through">
-                  {metrics.baselineComparison?.seasonalNaive7?.mae.toFixed(2)} kg
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1.5 leading-snug">
-                On average, the AI prediction was off by about {metrics.testMetrics.mae.toFixed(2)} kg per product per day.
-              </p>
-            </div>
-
-            {/* Metric 3: Large Prediction Error */}
-            <div className="rounded-lg bg-white/90 p-4 border shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-muted-foreground flex items-center">
-                  Large Prediction Error
-                  <InfoTooltip text="Helps identify whether the AI makes large prediction mistakes." />
-                </span>
-                <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  {rmseDiff.toFixed(1)}% vs Basic Forecast
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-extrabold text-foreground">
-                  {metrics.testMetrics.rmse.toFixed(2)} kg
-                </span>
-                <span className="text-xs text-muted-foreground line-through">
-                  {metrics.baselineComparison?.seasonalNaive7?.rmse.toFixed(2)} kg
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1.5 leading-snug">
-                This measure gives more importance to bigger prediction mistakes. Lower is better.
-              </p>
-            </div>
-          </div>
-
-          <p className="text-[11px] text-muted-foreground italic mt-3 pt-2 border-t border-emerald-200/40">
-            * These results are based on historical test data. Actual future sales may differ.
-          </p>
-
-          {/* Collapsible Advanced AI Model Details Section */}
-          <div className="mt-3 pt-3 border-t border-emerald-200/50">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E8F0]">
+            <p className="text-[11px] text-[#64748B]">
+              * Based on historical test data. Actual future sales may differ.
+            </p>
             <button
               type="button"
               onClick={() => setShowAdvanced(!showAdvanced)}
-              className="flex items-center justify-between w-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors py-1"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#166534] hover:underline"
             >
-              <span className="flex items-center gap-1.5">
-                <Cpu className="h-3.5 w-3.5 text-primary" />
-                Advanced AI Model Details
-              </span>
-              <span className="flex items-center gap-1 text-[11px]">
-                {showAdvanced ? 'Hide Technical Details' : 'Show Technical Details'}
-                {showAdvanced ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-              </span>
+              <Cpu className="h-3.5 w-3.5" />
+              {showAdvanced ? 'Hide Technical Details' : 'Show Technical Details'}
+              {showAdvanced ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             </button>
-
-            {showAdvanced && (
-              <div className="mt-3 p-3.5 rounded-lg bg-white/80 border text-xs space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b">
-                  <div>
-                    <span className="font-semibold text-foreground">AI Prediction Model:</span>{' '}
-                    <span className="font-mono">{metrics.modelVersion}</span>
-                  </div>
-                  <div className="flex items-center gap-1 text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    <span>Strict Zero Target Leakage (.shift(1) Lags & Rolling Statistics)</span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-muted-foreground">
-                  <div>
-                    <p><strong>Architecture:</strong> LightGBM Regressor (Fixed Seed 42)</p>
-                    <p><strong>Features:</strong> {metrics.featureCount} Engineered Features</p>
-                    <p><strong>Validation:</strong> Chronological Test Split</p>
-                  </div>
-                  <div>
-                    <p><strong>WAPE (Weighted Absolute Percentage Error):</strong> {metrics.testMetrics.wape.toFixed(2)}%</p>
-                    <p><strong>MAE (Mean Absolute Error):</strong> {metrics.testMetrics.mae.toFixed(2)} kg</p>
-                    <p><strong>RMSE (Root Mean Squared Error):</strong> {metrics.testMetrics.rmse.toFixed(2)} kg</p>
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-muted-foreground pt-1 border-t">
-                  Technical hyperparameters and evaluation benchmarks for developers, auditors, and system demonstrations.
-                </p>
-              </div>
-            )}
           </div>
+
+          {showAdvanced && (
+            <div className="p-3 rounded-lg bg-[#F8FAF5] border border-[#E2E8F0] text-xs space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#E2E8F0]">
+                <div>
+                  <span className="font-semibold text-[#1E293B]">AI Prediction Model:</span>{' '}
+                  <span className="font-mono text-[#1E293B]">{metrics.modelVersion}</span>
+                </div>
+                <div className="flex items-center gap-1 text-[#166534] bg-[#DCFCE7] px-2 py-0.5 rounded">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>Strict Zero Target Leakage (.shift(1) Lags & Rolling Statistics)</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[#64748B]">
+                <div className="space-y-0.5">
+                  <p><strong className="text-[#1E293B]">Architecture:</strong> LightGBM Regressor (Seed 42)</p>
+                  <p><strong className="text-[#1E293B]">Features:</strong> {metrics.featureCount} Engineered Features</p>
+                  <p><strong className="text-[#1E293B]">Validation:</strong> Chronological Test Split</p>
+                </div>
+                <div className="space-y-0.5">
+                  <p><strong className="text-[#1E293B]">WAPE:</strong> {metrics.testMetrics.wape.toFixed(2)}%</p>
+                  <p><strong className="text-[#1E293B]">MAE:</strong> {metrics.testMetrics.mae.toFixed(2)} kg</p>
+                  <p><strong className="text-[#1E293B]">RMSE:</strong> {metrics.testMetrics.rmse.toFixed(2)} kg</p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* 3. Simplified Forecast Summary Cards */}
+      {/* 3. Compact Sales Forecast Strip */}
       {latestRun && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Card 1: Sales Forecast For */}
-          <div className="rounded-xl border bg-card p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground flex items-center">
+        <div className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 shadow-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-0 sm:divide-x divide-[#E2E8F0]">
+            <div className="sm:pr-4">
+              <div className="text-[11px] font-medium text-[#64748B] flex items-center">
                 Sales Forecast For
                 <InfoTooltip text="The date for which the AI is predicting sales." />
-              </span>
-              <div className="rounded-lg bg-emerald-100 p-2 text-emerald-700">
-                <Calendar className="h-5 w-5" />
+              </div>
+              <div className="text-sm font-semibold text-[#1E293B] mt-0.5">
+                {formatSimpleDate(latestRun.runDate)}
+              </div>
+              <div className="text-[11px] text-[#64748B]">
+                Generated {new Date(latestRun.startedAt).toLocaleTimeString()}
               </div>
             </div>
-            <div className="mt-3">
-              <h3 className="text-xl font-bold text-foreground">
-                {formatSimpleDate(latestRun.runDate)}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1">
-                Generated {new Date(latestRun.startedAt).toLocaleTimeString()}
-              </p>
-            </div>
-          </div>
 
-          {/* Card 2: Expected Total Sales */}
-          <div className="rounded-xl border bg-card p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground flex items-center">
+            <div className="sm:px-4">
+              <div className="text-[11px] font-medium text-[#64748B] flex items-center">
                 Expected Total Sales
                 <InfoTooltip text="The amount of vegetables the AI thinks customers may buy." />
-              </span>
-              <div className="rounded-lg bg-blue-100 p-2 text-blue-700">
-                <Scale className="h-5 w-5" />
+              </div>
+              <div className="text-base font-bold text-[#166534] tabular-nums mt-0.5">
+                {totalForecastKg.toFixed(2)} kg
+              </div>
+              <div className="text-[11px] text-[#64748B]">
+                Across {latestRun.results?.length || 0} active products
               </div>
             </div>
-            <div className="mt-3">
-              <h3 className="text-2xl font-bold text-blue-700">
-                {totalForecastKg.toFixed(2)} kg
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1">
-                Estimated total vegetable sales across {latestRun.results?.length || 0} products for the selected date.
-              </p>
-            </div>
-          </div>
 
-          {/* Card 3: AI Model Status */}
-          <div className="rounded-xl border bg-card p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-muted-foreground flex items-center">
+            <div className="sm:pl-4">
+              <div className="text-[11px] font-medium text-[#64748B] flex items-center">
                 AI Model Status
                 <InfoTooltip text="AI model in use to generate sales predictions." />
-              </span>
-              <div className="rounded-lg bg-purple-100 p-2 text-purple-700">
-                <Sparkles className="h-5 w-5" />
               </div>
-            </div>
-            <div className="mt-3">
-              <div className="flex items-baseline gap-2">
-                <h3 className="text-2xl font-bold text-purple-700">
-                  AI Model Running
-                </h3>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-sm font-semibold text-[#166534]">Active</span>
+                <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#F0FDF4] border border-[#E2E8F0] text-[#1E293B]">
+                  {latestRun.modelVersion}
+                </span>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Version: <span className="font-mono font-medium">{latestRun.modelVersion}</span> • Operator: {latestRun.triggeredBy?.fullName || latestRun.triggeredBy?.username || 'System Administrator'}
-              </p>
+              <div className="text-[11px] text-[#64748B] truncate">
+                Operator: {latestRun.triggeredBy?.fullName || latestRun.triggeredBy?.username || 'System Administrator'}
+              </div>
             </div>
           </div>
         </div>

@@ -1,0 +1,16 @@
+product_id,product_name,category,unit,shelf_life_days,minimum_stock_kg,typical_purchase_price_per_kg,typical_selling_price_per_kg,supplier_id,supplier_lead_time_days
+P001,Tomato,Fruiting,kg,5,15,260,340,S003,1
+P002,Carrot,Root_Tuber,kg,12,10,300,390,S002,2
+P003,Red onion,Root_Tuber,kg,25,20,330,420,S003,2
+P004,Potato,Root_Tuber,kg,20,20,280,360,S003,2
+P005,Cabbage,Leafy_Cruciferous,kg,10,8,200,270,S002,2
+P006,Beans,Legume,kg,5,8,380,480,S002,2
+P007,Brinjal,Fruiting,kg,6,7,260,340,S001,1
+P008,Green chilli,Fruiting,kg,5,4,520,680,S001,1
+P009,Cucumber,Fruiting,kg,6,6,170,230,S001,1
+P010,Pumpkin,Fruiting,kg,25,10,150,210,S001,1
+P011,Beetroot,Root_Tuber,kg,12,6,260,340,S002,2
+P012,Ladies' fingers,Fruiting,kg,4,6,280,370,S001,1
+P013,Leeks,Leafy_Cruciferous,kg,7,5,330,430,S002,2
+P014,Capsicum,Fruiting,kg,7,4,600,780,S002,2
+P015,Cauliflower,Leafy_Cruciferous,kg,6,3,480,620,S002,2

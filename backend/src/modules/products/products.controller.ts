@@ -25,6 +25,13 @@ import { ToggleActiveDto } from '../users/dto/toggle-active.dto.js';
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
+  @Post('upload-signature')
+  @Roles(Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  getUploadSignature() {
+    return this.productsService.getUploadSignature();
+  }
+
   @Post()
   @Roles(Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)

@@ -1,14 +1,13 @@
 import json
 import logging
-from pathlib import Path
 from typing import Dict, List, Optional
 import joblib
 import numpy as np
 import pandas as pd
 
 from .config import (
+    DATA_COMBINED_DIR,
     DATA_SOURCE_DIR,
-    FEATURE_MATRIX_PATH,
     MODEL_PATH,
     METADATA_PATH,
     MODEL_VERSION,
@@ -37,6 +36,16 @@ FEATURE_LABELS: Dict[str, str] = {
     "day_of_year": "Seasonal Day of Year",
     "is_weekend": "Weekend Indicator",
     "is_holiday": "Public Holiday Indicator",
+    "holiday_type": "Holiday Event Type",
+    "is_pre_holiday": "Day Before Holiday",
+    "is_post_holiday": "Day After Holiday",
+    "holiday_x_promo": "Holiday & Promotion Overlap",
+    "dow_sin": "Day-of-Week Cycle (Sin)",
+    "dow_cos": "Day-of-Week Cycle (Cos)",
+    "month_sin": "Month Seasonality (Sin)",
+    "month_cos": "Month Seasonality (Cos)",
+    "doy_sin": "Annual Seasonality (Sin)",
+    "doy_cos": "Annual Seasonality (Cos)",
     "temperature_c": "Temperature (°C)",
     "rainfall_mm": "Rainfall (mm)",
     "humidity_percent": "Humidity (%)",
@@ -44,9 +53,11 @@ FEATURE_LABELS: Dict[str, str] = {
     "selling_price_per_kg": "Selling Price (LKR/kg)",
     "wholesale_price_per_kg": "Wholesale Market Price (LKR/kg)",
     "price_ratio": "Retail-to-Wholesale Price Ratio",
+    "price_change_7d": "7-Day Price Change (%)",
     "promotion_active": "Active Promotion",
     "lag_1": "Yesterday's Sales (Lag 1)",
     "lag_2": "Sales 2 Days Ago (Lag 2)",
+    "lag_3": "Sales 3 Days Ago (Lag 3)",
     "lag_7": "Sales Same Day Last Week (Lag 7)",
     "lag_14": "Sales 2 Weeks Ago (Lag 14)",
     "lag_28": "Sales 4 Weeks Ago (Lag 28)",
@@ -54,11 +65,13 @@ FEATURE_LABELS: Dict[str, str] = {
     "rolling_std_7": "7-Day Sales Volatility",
     "rolling_mean_14": "14-Day Average Sales",
     "rolling_mean_28": "28-Day Average Sales",
+    "ewm_mean_7": "7-Day Exponential Weighted Sales",
 }
 
 NON_CAUSAL_NOTICE = (
-    "Feature contributions explain how the LightGBM model weighted historical inputs for this prediction. "
-    "They are statistical associations, not proof of real-world causation."
+    "Feature contributions are computed via LightGBM TreeSHAP in log1p space and "
+    "proportionally mapped to kg differences from baseline. They reflect statistical "
+    "model associations, not real-world causation."
 )
 
 
@@ -69,8 +82,9 @@ class ModelService:
         self.model = None
         self.metadata: Dict = {}
         self.raw_data: Dict[str, pd.DataFrame] = {}
-        self.residual_std: float = 3.94
+        self.residual_std: float = 3.53
         self.model_version: str = MODEL_VERSION
+        self.target_transformation: str = "raw"
         self.is_loaded: bool = False
 
     @classmethod
@@ -93,17 +107,31 @@ class ModelService:
             if METADATA_PATH.exists():
                 with open(METADATA_PATH, "r", encoding="utf-8") as f:
                     self.metadata = json.load(f)
-                    self.residual_std = float(self.metadata.get("residualStd", 3.94))
+                    self.residual_std = float(self.metadata.get("residualStd", 3.53))
                     self.model_version = self.metadata.get("modelVersion", MODEL_VERSION)
-                logger.info(f"Metadata loaded: version={self.model_version}, residual_std={self.residual_std}")
+                    self.target_transformation = self.metadata.get("targetTransformation", "raw")
+                logger.info(
+                    f"Metadata loaded: version={self.model_version}, "
+                    f"targetTransform={self.target_transformation}, residual_std={self.residual_std}"
+                )
 
-            logger.info("Loading reference raw datasets for feature extraction...")
-            self.raw_data = load_raw_data(DATA_SOURCE_DIR)
+            history_dir = DATA_COMBINED_DIR if DATA_COMBINED_DIR.exists() else DATA_SOURCE_DIR
+            logger.info(f"Loading reference datasets from {history_dir}...")
+            self.raw_data = load_raw_data(history_dir)
             self.is_loaded = self.model is not None
 
         except Exception as e:
             logger.error(f"Error loading model artifacts: {e}", exc_info=True)
             self.is_loaded = False
+
+    def _inverse_transform(self, raw_pred: float) -> float:
+        """Applies inverse target transformation safely with finiteness and non-negativity guards."""
+        if not np.isfinite(raw_pred):
+            raise ValueError("Model produced a non-finite prediction")
+        if self.target_transformation == "log1p":
+            safe_log = min(raw_pred, 15.0)
+            return float(max(0.0, np.expm1(safe_log)))
+        return float(max(0.0, raw_pred))
 
     def predict_one(self, req: PredictRequest) -> PredictResponse:
         """Generates a day-ahead point forecast and 95% confidence bounds."""
@@ -125,10 +153,9 @@ class ModelService:
             humidity=req.humidity,
         )
 
-        pred_val = float(self.model.predict(features_df)[0])
-        forecasted_qty = round(max(0.0, pred_val), 3)
+        raw_pred = float(self.model.predict(features_df)[0])
+        forecasted_qty = round(self._inverse_transform(raw_pred), 3)
 
-        # 95% Prediction interval: ~ 1.96 * residual_std
         margin = 1.96 * self.residual_std
         lower_bound = round(max(0.0, forecasted_qty - margin), 3)
         upper_bound = round(forecasted_qty + margin, 3)
@@ -149,8 +176,9 @@ class ModelService:
 
     def explain_one(self, req: PredictRequest, top_n: int = 8) -> ExplainResponse:
         """
-        Computes per-feature TreeSHAP contributions via LightGBM native pred_contrib=True.
-        Falls back gracefully to global feature importances if pred_contrib is unavailable.
+        Computes per-feature TreeSHAP contributions via LightGBM pred_contrib=True.
+        For log1p-trained models, log-space SHAP attributions are proportionally mapped
+        to exact kg differences from the baseline (preserving additivity and direction).
         """
         if not self.is_loaded or self.model is None:
             raise RuntimeError("Model is not loaded")
@@ -170,30 +198,44 @@ class ModelService:
             humidity=req.humidity,
         )
 
-        pred_val = float(self.model.predict(features_df)[0])
-        forecasted_qty = round(max(0.0, pred_val), 3)
+        raw_pred = float(self.model.predict(features_df)[0])
+        forecasted_qty = round(self._inverse_transform(raw_pred), 3)
 
         contributions_list: List[FeatureContribution] = []
-        base_value = forecasted_qty
-        method = "LightGBM TreeSHAP (pred_contrib)"
+        base_value_kg = forecasted_qty
+        is_log1p = self.target_transformation == "log1p"
+        method = (
+            "LightGBM TreeSHAP (log1p-to-kg proportional attribution)"
+            if is_log1p
+            else "LightGBM TreeSHAP (pred_contrib)"
+        )
 
         try:
             contrib_matrix = self.model.predict(features_df, pred_contrib=True)
             row_contribs = contrib_matrix[0]
-            # Last element in LightGBM pred_contrib output is the expected base value
-            base_value = round(float(row_contribs[-1]), 3)
+            raw_base = float(row_contribs[-1])
             feature_contribs = row_contribs[:-1]
 
+            if is_log1p:
+                base_value_kg = round(self._inverse_transform(raw_base), 3)
+                delta_log = float(np.sum(feature_contribs))
+                delta_kg = forecasted_qty - base_value_kg
+                scale = (delta_kg / delta_log) if abs(delta_log) > 1e-9 else 0.0
+            else:
+                base_value_kg = round(max(0.0, raw_base), 3)
+                scale = 1.0
+
             for idx, col in enumerate(FEATURE_COLUMNS):
-                c_val = float(feature_contribs[idx])
+                c_raw = float(feature_contribs[idx])
+                c_kg = c_raw * scale if abs(scale) > 0 else 0.0
                 f_val = float(features_df.iloc[0, idx])
-                direction = "positive" if c_val > 0.01 else ("negative" if c_val < -0.01 else "neutral")
+                direction = "positive" if c_kg > 0.01 else ("negative" if c_kg < -0.01 else "neutral")
                 contributions_list.append(
                     FeatureContribution(
                         feature=col,
                         label=FEATURE_LABELS.get(col, col),
                         value=round(f_val, 3),
-                        contributionKg=round(c_val, 3),
+                        contributionKg=round(c_kg, 3),
                         direction=direction,
                     )
                 )
@@ -221,7 +263,7 @@ class ModelService:
             productId=req.productId,
             targetDate=req.targetDate,
             forecastedQtyKg=forecasted_qty,
-            baseValueKg=base_value,
+            baseValueKg=base_value_kg,
             modelVersion=self.model_version,
             method=method,
             nonCausalNotice=NON_CAUSAL_NOTICE,

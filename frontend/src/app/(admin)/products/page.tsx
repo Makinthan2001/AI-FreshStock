@@ -13,6 +13,7 @@ import {
   changeProductPrice,
   getProductPriceHistory,
   toggleProductActive,
+  uploadProductImage,
 } from '@/lib/api/master-data';
 import {
   Plus,
@@ -26,7 +27,93 @@ import {
   CheckCircle2,
   X,
   TrendingUp,
+  ImagePlus,
+  Trash2,
 } from 'lucide-react';
+
+function ProductPhotoField({
+  imageUrl,
+  uploading,
+  error,
+  onUpload,
+  onRemove,
+}: {
+  imageUrl: string;
+  uploading: boolean;
+  error?: string;
+  onUpload: (file: File) => void;
+  onRemove: () => void;
+}) {
+  const inputId = React.useId();
+
+  return (
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold text-foreground">Product Photo</label>
+      <div className="flex items-center gap-4 p-3 rounded-xl border border-border bg-muted/20">
+        {imageUrl ? (
+          <img
+            src={imageUrl}
+            alt="Product preview"
+            className="w-16 h-16 rounded-lg object-cover border border-border shrink-0 bg-background"
+          />
+        ) : (
+          <div className="w-16 h-16 rounded-lg border border-dashed border-border bg-background flex items-center justify-center text-muted-foreground shrink-0">
+            <Salad className="w-6 h-6 text-emerald-600/60" />
+          </div>
+        )}
+
+        <div className="flex-1 min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id={inputId}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="hidden"
+              disabled={uploading}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  onUpload(file);
+                }
+                e.target.value = '';
+              }}
+            />
+            <label
+              htmlFor={inputId}
+              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border bg-background text-xs font-semibold text-foreground hover:bg-muted transition-colors ${
+                uploading ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
+              }`}
+            >
+              {uploading ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ImagePlus className="w-3.5 h-3.5 text-emerald-600" />
+              )}
+              {uploading ? 'Uploading...' : imageUrl ? 'Change Photo' : 'Upload Photo'}
+            </label>
+
+            {imageUrl && !uploading && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onRemove}
+                className="h-8 px-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+              >
+                <Trash2 className="w-3.5 h-3.5 mr-1" />
+                Remove
+              </Button>
+            )}
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            JPG, PNG, WEBP or GIF up to 5 MB.
+          </p>
+          {error && <p className="text-xs text-destructive">{error}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -59,6 +146,7 @@ export default function ProductsPage() {
     shelfLifeDays: 7,
     safetyStockKg: 0,
     minStockKg: 0,
+    imageUrl: '',
   });
 
   const [priceFormData, setPriceFormData] = useState({
@@ -69,6 +157,7 @@ export default function ProductsPage() {
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   // Toggle active dialog
   const [toggleProduct, setToggleProduct] = useState<Product | null>(null);
@@ -109,6 +198,7 @@ export default function ProductsPage() {
       shelfLifeDays: 7,
       safetyStockKg: 2,
       minStockKg: 5,
+      imageUrl: '',
     });
     setFormErrors({});
     setIsCreateModalOpen(true);
@@ -126,9 +216,30 @@ export default function ProductsPage() {
       shelfLifeDays: product.shelfLifeDays,
       safetyStockKg: Number(product.safetyStockKg),
       minStockKg: Number(product.minStockKg),
+      imageUrl: product.imageUrl || '',
     });
     setFormErrors({});
     setIsEditModalOpen(true);
+  };
+
+  const handleImageUpload = async (file: File) => {
+    try {
+      setUploadingImage(true);
+      setFormErrors((prev) => {
+        const next = { ...prev };
+        delete next.imageUrl;
+        return next;
+      });
+      const secureUrl = await uploadProductImage(file);
+      setProductFormData((prev) => ({ ...prev, imageUrl: secureUrl }));
+    } catch (err: any) {
+      setFormErrors((prev) => ({
+        ...prev,
+        imageUrl: err?.message || 'Failed to upload product photo',
+      }));
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   // Open Change Price Dialog
@@ -186,6 +297,7 @@ export default function ProductsPage() {
         shelfLifeDays: Number(productFormData.shelfLifeDays),
         safetyStockKg: Number(productFormData.safetyStockKg) || 0,
         minStockKg: Number(productFormData.minStockKg) || 0,
+        imageUrl: productFormData.imageUrl || undefined,
       });
 
       setSuccessMessage(`Product "${productFormData.name.trim()}" created successfully.`);
@@ -224,6 +336,7 @@ export default function ProductsPage() {
         shelfLifeDays: Number(productFormData.shelfLifeDays),
         safetyStockKg: Number(productFormData.safetyStockKg) || 0,
         minStockKg: Number(productFormData.minStockKg) || 0,
+        imageUrl: productFormData.imageUrl,
       });
 
       setSuccessMessage(`Product "${productFormData.name.trim()}" updated successfully.`);
@@ -244,6 +357,12 @@ export default function ProductsPage() {
     const errors: Record<string, string> = {};
     if (priceFormData.sellingPrice <= 0) errors.sellingPrice = 'Selling price must be > 0';
     if (priceFormData.purchaseCost <= 0) errors.purchaseCost = 'Purchase cost must be > 0';
+    if (
+      Number(priceFormData.sellingPrice) === Number(activeProduct.sellingPrice) &&
+      Number(priceFormData.purchaseCost) === Number(activeProduct.purchaseCost)
+    ) {
+      errors.submit = 'Change at least one price (Selling Price or Purchase Cost) before applying.';
+    }
     if (!priceFormData.reason.trim() || priceFormData.reason.trim().length < 5) {
       errors.reason = 'A valid explanation (at least 5 characters) is required for price audit trails';
     }
@@ -302,9 +421,17 @@ export default function ProductsPage() {
       accessorKey: 'name',
       cell: (p) => (
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <Salad className="w-4 h-4" />
-          </div>
+          {p.imageUrl ? (
+            <img
+              src={p.imageUrl}
+              alt={p.name}
+              className="w-9 h-9 rounded-lg object-cover border border-border shrink-0 bg-background"
+            />
+          ) : (
+            <div className="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <Salad className="w-4 h-4" />
+            </div>
+          )}
           <div>
             <div className="flex items-center gap-2">
               <span className="font-semibold text-foreground text-sm">
@@ -700,16 +827,24 @@ export default function ProductsPage() {
                 </div>
               </div>
 
+              <ProductPhotoField
+                imageUrl={productFormData.imageUrl}
+                uploading={uploadingImage}
+                error={formErrors.imageUrl}
+                onUpload={handleImageUpload}
+                onRemove={() => setProductFormData({ ...productFormData, imageUrl: '' })}
+              />
+
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setIsCreateModalOpen(false)}
-                  disabled={submitting}
+                  disabled={submitting || uploadingImage}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={submitting}>
+                <Button type="submit" disabled={submitting || uploadingImage}>
                   {submitting ? 'Creating...' : 'Create Product'}
                 </Button>
               </div>
@@ -870,16 +1005,24 @@ export default function ProductsPage() {
                 </div>
               </div>
 
+              <ProductPhotoField
+                imageUrl={productFormData.imageUrl}
+                uploading={uploadingImage}
+                error={formErrors.imageUrl}
+                onUpload={handleImageUpload}
+                onRemove={() => setProductFormData({ ...productFormData, imageUrl: '' })}
+              />
+
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setIsEditModalOpen(false)}
-                  disabled={submitting}
+                  disabled={submitting || uploadingImage}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={submitting}>
+                <Button type="submit" disabled={submitting || uploadingImage}>
                   {submitting ? 'Saving...' : 'Save Changes'}
                 </Button>
               </div>
@@ -943,8 +1086,8 @@ export default function ProductsPage() {
                   </label>
                   <input
                     type="number"
-                    step="0.5"
-                    min="1"
+                    step="0.01"
+                    min="0.01"
                     value={priceFormData.sellingPrice}
                     onChange={(e) =>
                       setPriceFormData({
@@ -965,8 +1108,8 @@ export default function ProductsPage() {
                   </label>
                   <input
                     type="number"
-                    step="0.5"
-                    min="1"
+                    step="0.01"
+                    min="0.01"
                     value={priceFormData.purchaseCost}
                     onChange={(e) =>
                       setPriceFormData({
