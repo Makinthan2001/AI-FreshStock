@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   MLBatchPredictResponse,
@@ -116,43 +116,9 @@ export class MLClientService {
       return (await res.json()) as MLEvaluationResponse;
     } catch (err: any) {
       this.logger.warn(`Could not reach ML service evaluation endpoint: ${err?.message}`);
-      return {
-        modelVersion: 'fallback-heuristic',
-        trainDates: { start: '2025-01-01', end: '2025-09-30', rows: 4095 },
-        testDates: { start: '2025-11-16', end: '2025-12-31', rows: 690 },
-        testMetrics: { mae: 2.521, rmse: 3.94, wape: 12.74 },
-        baselineComparison: {
-          seasonalNaive7: { mae: 3.399, rmse: 5.034, wape: 17.18 },
-          movingAverage7: { mae: 3.35, rmse: 4.964, wape: 16.93 },
-        },
-        featureCount: 24,
-        features: [
-          'product_idx',
-          'day_of_week',
-          'day_of_month',
-          'month',
-          'day_of_year',
-          'is_weekend',
-          'is_holiday',
-          'temperature_c',
-          'rainfall_mm',
-          'humidity_percent',
-          'is_rainy',
-          'selling_price_per_kg',
-          'wholesale_price_per_kg',
-          'price_ratio',
-          'promotion_active',
-          'lag_1',
-          'lag_2',
-          'lag_7',
-          'lag_14',
-          'lag_28',
-          'rolling_mean_7',
-          'rolling_std_7',
-          'rolling_mean_14',
-          'rolling_mean_28',
-        ],
-      };
+      throw new ServiceUnavailableException(
+        'ML evaluation service is currently unavailable. Ensure the ML service is running on port 8000.',
+      );
     } finally {
       clearTimeout(timer);
     }

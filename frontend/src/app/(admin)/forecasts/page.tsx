@@ -106,7 +106,7 @@ export default function ForecastsPage() {
       ]);
 
       setLatestRun(latestRes);
-      if (evalRes) setMetrics(evalRes);
+      setMetrics(evalRes && evalRes.modelVersion !== 'fallback-heuristic' ? evalRes : null);
       if (runsRes) setHistoryRuns(runsRes.items);
     } catch (err: any) {
       setError(err?.message || 'Failed to load sales forecast');
@@ -254,6 +254,19 @@ export default function ForecastsPage() {
       )}
 
       {/* 2. Compact Forecast Accuracy & Technical Details */}
+      {!loading && !metrics && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+            <span>
+              <strong>ML Evaluation Unavailable:</strong> Could not retrieve live model accuracy metrics from the ML service. Please ensure the ML service is running.
+            </span>
+          </div>
+          <Button variant="outline" size="sm" onClick={fetchData} className="h-7 text-xs shrink-0">
+            Retry
+          </Button>
+        </div>
+      )}
       {metrics && (
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-xs space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
