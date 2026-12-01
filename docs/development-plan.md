@@ -22,7 +22,7 @@ AI FreshStock follows a strict phase-by-phase development discipline. Each phase
 | **11** | Smart Replenishment & Profit Simulation | Shelf-life-aware formula, deterministic purchasing strategy simulations (A–D) | **COMPLETED** |
 | **12** | Explainability & OpenAI Assistant | SHAP/fallback explanations, read-only AI assistant for backend metrics | **COMPLETED** |
 | **13** | Integration Testing & Hardening | Full end-to-end abuse tests, concurrency race tests, dependency security audit | **COMPLETED** |
-| **14** | Deployment & Documentation | Provider-neutral deployment scripts, user manual, demo runbook | Planned |
+| **14** | Deployment & Documentation | Provider-neutral deployment scripts, user manual, demo runbook | **COMPLETED** |
 
 ---
 
