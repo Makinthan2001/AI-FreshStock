@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 import joblib
 import numpy as np
 import pandas as pd
@@ -87,6 +87,11 @@ class ModelService:
         self.residual_std: float = 3.53
         self.model_version: str = MODEL_VERSION
         self.target_transformation: str = "raw"
+        self.calibration_method: Optional[str] = None
+        self.calibration_version: Optional[str] = None
+        self.calibration_quantile: Optional[float] = None
+        self.calibration_target_space: Optional[str] = None
+        self.nominal_coverage: float = 0.95
         self.is_loaded: bool = False
 
     @classmethod
@@ -112,9 +117,11 @@ class ModelService:
                     self.residual_std = float(self.metadata.get("residualStd", 3.53))
                     self.model_version = self.metadata.get("modelVersion", MODEL_VERSION)
                     self.target_transformation = self.metadata.get("targetTransformation", "raw")
+                    self._load_calibration_metadata(self.metadata)
                 logger.info(
                     f"Metadata loaded: version={self.model_version}, "
-                    f"targetTransform={self.target_transformation}, residual_std={self.residual_std}"
+                    f"targetTransform={self.target_transformation}, residual_std={self.residual_std}, "
+                    f"calibration={self.calibration_version}, q={self.calibration_quantile}"
                 )
 
             history_dir = DATA_COMBINED_DIR if DATA_COMBINED_DIR.exists() else DATA_SOURCE_DIR
@@ -127,6 +134,33 @@ class ModelService:
             logger.error(f"Error loading model artifacts: {e}", exc_info=True)
             self.is_loaded = False
 
+    def _load_calibration_metadata(self, meta: Dict) -> None:
+        """Validates and loads conformal interval calibration metadata with safe fallback."""
+        self.calibration_method = meta.get("calibration_method")
+        self.calibration_version = meta.get("calibration_version")
+        self.calibration_target_space = meta.get("calibration_target_space")
+        raw_cov = meta.get("nominal_coverage", 0.95)
+        try:
+            cov_val = float(raw_cov)
+            self.nominal_coverage = cov_val if 0.0 < cov_val < 1.0 else 0.95
+        except (TypeError, ValueError):
+            self.nominal_coverage = 0.95
+
+        raw_q = meta.get("calibration_quantile")
+        if raw_q is None:
+            self.calibration_quantile = None
+            return
+        try:
+            q_val = float(raw_q)
+            if np.isfinite(q_val) and 0.0 < q_val < 5.0:
+                self.calibration_quantile = q_val
+            else:
+                logger.warning(f"Invalid calibration_quantile={raw_q}; falling back to residualStd.")
+                self.calibration_quantile = None
+        except (TypeError, ValueError):
+            logger.warning(f"Non-numeric calibration_quantile={raw_q}; falling back to residualStd.")
+            self.calibration_quantile = None
+
     def _inverse_transform(self, raw_pred: float) -> float:
         """Applies inverse target transformation safely with finiteness and non-negativity guards."""
         if not np.isfinite(raw_pred):
@@ -135,6 +169,31 @@ class ModelService:
             safe_log = min(raw_pred, 15.0)
             return float(max(0.0, np.expm1(safe_log)))
         return float(max(0.0, raw_pred))
+
+    def _compute_bounds(self, raw_pred: float, forecasted_qty: float) -> Tuple[float, float]:
+        """
+        Computes lower and upper prediction interval bounds using validation-calibrated
+        log-space split conformal prediction when available, with safe fallback to residual_std.
+        """
+        if (
+            self.calibration_method == "split_conformal"
+            and self.calibration_target_space == "log1p"
+            and self.target_transformation == "log1p"
+            and self.calibration_quantile is not None
+            and np.isfinite(self.calibration_quantile)
+            and self.calibration_quantile > 0.0
+        ):
+            q = float(self.calibration_quantile)
+            lower_bound = round(self._inverse_transform(raw_pred - q), 3)
+            upper_bound = round(self._inverse_transform(raw_pred + q), 3)
+            lower_bound = min(lower_bound, forecasted_qty)
+            upper_bound = max(upper_bound, forecasted_qty)
+            return lower_bound, upper_bound
+
+        margin = 1.96 * self.residual_std
+        lower_bound = round(max(0.0, forecasted_qty - margin), 3)
+        upper_bound = round(forecasted_qty + margin, 3)
+        return lower_bound, upper_bound
 
     def predict_one(self, req: PredictRequest) -> PredictResponse:
         """Generates a day-ahead point forecast and 95% confidence bounds."""
@@ -154,10 +213,7 @@ class ModelService:
 
         raw_pred = float(self.model.predict(features_df)[0])
         forecasted_qty = round(self._inverse_transform(raw_pred), 3)
-
-        margin = 1.96 * self.residual_std
-        lower_bound = round(max(0.0, forecasted_qty - margin), 3)
-        upper_bound = round(forecasted_qty + margin, 3)
+        lower_bound, upper_bound = self._compute_bounds(raw_pred, forecasted_qty)
 
         return PredictResponse(
             productId=req.productId,
@@ -165,8 +221,9 @@ class ModelService:
             forecastedQtyKg=forecasted_qty,
             lowerBoundKg=lower_bound,
             upperBoundKg=upper_bound,
-            confidence=0.95,
+            confidence=self.nominal_coverage,
             modelVersion=self.model_version,
+            calibrationVersion=self.calibration_version if self.calibration_quantile is not None else None,
         )
 
     def predict_batch(self, items: List[PredictRequest]) -> List[PredictResponse]:
@@ -195,12 +252,11 @@ class ModelService:
         batch_df = pd.concat(frames, ignore_index=True)
         raw_preds = self.model.predict(batch_df)
 
-        margin = 1.96 * self.residual_std
         responses: List[PredictResponse] = []
         for req, raw_val in zip(items, raw_preds):
-            forecasted_qty = round(self._inverse_transform(float(raw_val)), 3)
-            lower_bound = round(max(0.0, forecasted_qty - margin), 3)
-            upper_bound = round(forecasted_qty + margin, 3)
+            raw_float = float(raw_val)
+            forecasted_qty = round(self._inverse_transform(raw_float), 3)
+            lower_bound, upper_bound = self._compute_bounds(raw_float, forecasted_qty)
             responses.append(
                 PredictResponse(
                     productId=req.productId,
@@ -208,8 +264,9 @@ class ModelService:
                     forecastedQtyKg=forecasted_qty,
                     lowerBoundKg=lower_bound,
                     upperBoundKg=upper_bound,
-                    confidence=0.95,
+                    confidence=self.nominal_coverage,
                     modelVersion=self.model_version,
+                    calibrationVersion=self.calibration_version if self.calibration_quantile is not None else None,
                 )
             )
         return responses

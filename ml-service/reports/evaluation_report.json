@@ -265,5 +265,13 @@
       "feature": "is_rainy",
       "importance": 2
     }
-  ]
+  ],
+  "calibration_method": "split_conformal",
+  "calibration_version": "split-conformal-log-v1",
+  "calibration_split": "2025-10-01..2025-11-15",
+  "calibration_sample_count": 690,
+  "calibration_quantile": 0.297,
+  "nominal_coverage": 0.95,
+  "calibration_target_space": "log1p",
+  "calibration_created_at": "2026-12-02T07:22:03.208104+00:00"
 }

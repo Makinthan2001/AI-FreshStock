@@ -523,10 +523,9 @@ export default function ForecastsPage() {
                   <th className="px-4 py-3">
                     <span className="flex items-center">
                       Estimated Sales Range
-                      <InfoTooltip text="A range showing uncertainty around the predicted sales amount." />
+                      <InfoTooltip text="An estimated range around the predicted sales quantity. Actual sales may fall outside this range." />
                     </span>
                   </th>
-                  <th className="px-4 py-3 text-right">Prediction Confidence</th>
                   <th className="px-4 py-3 text-right">Explain</th>
                 </tr>
               </thead>
@@ -565,11 +564,6 @@ export default function ForecastsPage() {
                             />
                           </div>
                         </div>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 border border-blue-200">
-                          Estimated Range
-                        </span>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Button

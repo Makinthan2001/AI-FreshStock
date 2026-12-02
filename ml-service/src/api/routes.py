@@ -29,6 +29,8 @@ async def health_check():
         modelVersion=ms.model_version,
         modelLoaded=ms.is_loaded,
         featuresCount=len(FEATURE_COLUMNS),
+        calibrationVersion=ms.calibration_version,
+        calibrationQuantile=ms.calibration_quantile,
     )
 
 

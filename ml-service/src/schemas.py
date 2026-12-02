@@ -20,6 +20,7 @@ class PredictResponse(BaseModel):
     upperBoundKg: float = Field(..., ge=0, description="Upper prediction interval bound in kg")
     confidence: float = Field(0.95, description="Prediction interval confidence level")
     modelVersion: str = Field(..., description="Model identifier version string")
+    calibrationVersion: Optional[str] = Field(None, description="Prediction interval calibration version")
 
 
 class BatchPredictRequest(BaseModel):
@@ -37,6 +38,8 @@ class HealthResponse(BaseModel):
     modelVersion: str
     modelLoaded: bool
     featuresCount: int
+    calibrationVersion: Optional[str] = None
+    calibrationQuantile: Optional[float] = None
 
 
 class MetricDetails(BaseModel):

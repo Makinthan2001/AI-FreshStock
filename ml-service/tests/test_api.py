@@ -127,3 +127,71 @@ def test_explain_global_importance_success():
     assert len(data["features"]) == 37
     total_share = sum(f["sharePct"] for f in data["features"])
     assert 99.0 <= total_share <= 101.0
+
+
+def test_health_reports_conformal_calibration():
+    """Health endpoint exposes loaded log-space split conformal metadata."""
+    res = client.get("/health")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["calibrationVersion"] == "split-conformal-log-v1"
+    assert data["calibrationQuantile"] == 0.297
+
+
+def test_conformal_bounds_expm1_asymmetric_low_and_high_demand():
+    """Low- and high-demand products use proportional log-space expm1 conformal bounds."""
+    low_req = {"productId": "P015", "targetDate": "2026-12-04", "sellingPrice": 320.0}
+    high_req = {"productId": "P001", "targetDate": "2026-12-04", "sellingPrice": 340.0}
+
+    low = client.post("/v1/predict", json=low_req, headers=AUTH_HEADERS).json()
+    high = client.post("/v1/predict", json=high_req, headers=AUTH_HEADERS).json()
+
+    assert low["calibrationVersion"] == "split-conformal-log-v1"
+    assert high["calibrationVersion"] == "split-conformal-log-v1"
+    assert 0.0 <= low["lowerBoundKg"] <= low["forecastedQtyKg"] <= low["upperBoundKg"]
+    assert 0.0 <= high["lowerBoundKg"] <= high["forecastedQtyKg"] <= high["upperBoundKg"]
+
+    low_width = low["upperBoundKg"] - low["lowerBoundKg"]
+    high_width = high["upperBoundKg"] - high["lowerBoundKg"]
+    # Low-demand width is much narrower than old 13.814 kg global margin, and scales with demand
+    assert low_width < 8.0
+    assert high_width > low_width
+    # Log-space expm1 interval is right-skewed (upper margin > lower margin)
+    assert (high["upperBoundKg"] - high["forecastedQtyKg"]) > (high["forecastedQtyKg"] - high["lowerBoundKg"])
+
+
+def test_batch_and_single_prediction_and_bounds_identical_and_deterministic():
+    """Single and batch predictions return identical deterministic point values and bounds."""
+    req1 = {"productId": "P006", "targetDate": "2026-12-04", "sellingPrice": 420.0}
+    req2 = {"productId": "P015", "targetDate": "2026-12-04", "sellingPrice": 320.0}
+
+    s1_a = client.post("/v1/predict", json=req1, headers=AUTH_HEADERS).json()
+    s1_b = client.post("/v1/predict", json=req1, headers=AUTH_HEADERS).json()
+    s2 = client.post("/v1/predict", json=req2, headers=AUTH_HEADERS).json()
+    batch = client.post("/v1/predict/batch", json={"items": [req1, req2]}, headers=AUTH_HEADERS).json()
+
+    assert s1_a == s1_b
+    b1, b2 = batch["items"]
+    for k in ("forecastedQtyKg", "lowerBoundKg", "upperBoundKg", "modelVersion", "calibrationVersion"):
+        assert b1[k] == s1_a[k]
+        assert b2[k] == s2[k]
+
+
+def test_missing_or_invalid_calibration_metadata_falls_back_safely():
+    """Invalid or missing calibration_quantile falls back to 1.96 * residual_std without crashing."""
+    from src.model_loader import ModelService
+
+    ms = ModelService.get_instance()
+    orig_q = ms.calibration_quantile
+    try:
+        ms._load_calibration_metadata({"calibration_quantile": -1.0, "calibration_method": "split_conformal"})
+        assert ms.calibration_quantile is None
+        lo, hi = ms._compute_bounds(raw_pred=np.log1p(10.0), forecasted_qty=10.0)
+        assert lo == round(max(0.0, 10.0 - 1.96 * ms.residual_std), 3)
+        assert hi == round(10.0 + 1.96 * ms.residual_std, 3)
+
+        ms._load_calibration_metadata({"calibration_quantile": "bad-value"})
+        assert ms.calibration_quantile is None
+    finally:
+        ms._load_calibration_metadata(ms.metadata)
+        assert ms.calibration_quantile == orig_q
