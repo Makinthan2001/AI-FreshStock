@@ -7,7 +7,7 @@ import { MLPredictRequest } from '../../lib/ml-client/interfaces/ml-client.inter
 import { RunForecastDto } from './dto/run-forecast.dto.js';
 import { QueryForecastDto } from './dto/query-forecast.dto.js';
 
-const PRODUCT_NAME_MAP: Record<string, string> = {
+export const PRODUCT_NAME_MAP: Record<string, string> = {
   tomato: 'P001',
   tomatoes: 'P001',
   carrot: 'P002',

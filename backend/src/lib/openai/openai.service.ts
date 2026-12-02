@@ -14,6 +14,12 @@ export interface OpenAiCompletionResult {
   errorReason?: string;
 }
 
+export interface OpenAiCompletionOptions {
+  responseFormatJson?: boolean;
+  maxTokens?: number;
+  temperature?: number;
+}
+
 @Injectable()
 export class OpenAiService {
   private readonly logger = new Logger(OpenAiService.name);
@@ -45,6 +51,7 @@ export class OpenAiService {
    */
   async createChatCompletion(
     messages: OpenAiChatMessage[],
+    options?: OpenAiCompletionOptions,
   ): Promise<OpenAiCompletionResult> {
     if (!this.isConfigured()) {
       return {
@@ -69,8 +76,11 @@ export class OpenAiService {
         body: JSON.stringify({
           model: this.model,
           messages,
-          temperature: 0.2,
-          max_tokens: 600,
+          temperature: options?.temperature ?? 0.2,
+          max_tokens: options?.maxTokens ?? 600,
+          ...(options?.responseFormatJson
+            ? { response_format: { type: 'json_object' } }
+            : {}),
         }),
         signal: controller.signal,
       });

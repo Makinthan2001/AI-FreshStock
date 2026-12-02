@@ -18,13 +18,18 @@ import { Roles } from '../../common/decorators/roles.decorator.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { ForecastsService } from './forecasts.service.js';
+import { ForecastExplainService } from './forecast-explain.service.js';
 import { RunForecastDto } from './dto/run-forecast.dto.js';
 import { QueryForecastDto } from './dto/query-forecast.dto.js';
+import { ExplainForecastDto } from './dto/explain-forecast.dto.js';
 
 @Controller('forecasts')
 @UseGuards(RolesGuard)
 export class ForecastsController {
-  constructor(private readonly forecastsService: ForecastsService) {}
+  constructor(
+    private readonly forecastsService: ForecastsService,
+    private readonly forecastExplainService: ForecastExplainService,
+  ) {}
 
   @Post('run')
   @HttpCode(HttpStatus.OK)
@@ -61,6 +66,16 @@ export class ForecastsController {
   @Roles(Role.ADMIN)
   async getGlobalExplainability() {
     return this.forecastsService.getGlobalExplainability();
+  }
+
+  @Post(':runId/explain')
+  @HttpCode(HttpStatus.OK)
+  @Roles(Role.ADMIN)
+  async explainRunProductForecast(
+    @Param('runId', ParseUUIDPipe) runId: string,
+    @Body() dto: ExplainForecastDto,
+  ) {
+    return this.forecastExplainService.explainRunProduct(runId, dto.productId);
   }
 
   @Get('explain/:productId')

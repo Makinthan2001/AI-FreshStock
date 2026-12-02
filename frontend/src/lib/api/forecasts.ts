@@ -82,9 +82,63 @@ export interface GlobalExplainResponse {
   }>;
 }
 
+export interface ExplainedFactorItem {
+  feature: string;
+  label: string;
+  simpleLabel: string;
+  value: number;
+  unit: string;
+  contributionKg: number;
+  direction: 'positive' | 'negative' | 'neutral';
+  plainDescription: string;
+}
+
+export interface ForecastAiExplanationBlock {
+  summary: string;
+  whyWeExpectThis: string;
+  historicalPatternNote: string;
+  practicalInterpretation: string;
+  limitations: string[];
+  source: 'openai' | 'deterministic-fallback';
+  model: string;
+  fallbackUsed: boolean;
+  errorReason?: string;
+}
+
+export interface RunProductExplainResponse {
+  runId: string;
+  productId: string;
+  productName: string;
+  sku: string;
+  mappedCode: string | null;
+  targetDate: string;
+  forecastedQtyKg: number;
+  lowerBoundKg: number | null;
+  upperBoundKg: number | null;
+  modelVersion: string;
+  explanationModelVersion: string;
+  baseValueKg: number | null;
+  method: string;
+  nonCausalNotice: string;
+  attributionNote: string;
+  shapAvailable: boolean;
+  currentStockKg: number | null;
+  positiveFactors: ExplainedFactorItem[];
+  negativeFactors: ExplainedFactorItem[];
+  topFeatures: ExplainedFactorItem[];
+  aiExplanation: ForecastAiExplanationBlock;
+}
+
 export async function explainProductForecast(productId: string, targetDate?: string) {
   return apiClient<ForecastExplainResponse>(`/forecasts/explain/${productId}`, {
     params: targetDate ? { targetDate } : undefined,
+  });
+}
+
+export async function explainRunProductForecast(runId: string, productId: string) {
+  return apiClient<RunProductExplainResponse>(`/forecasts/${runId}/explain`, {
+    method: 'POST',
+    body: JSON.stringify({ productId }),
   });
 }
 

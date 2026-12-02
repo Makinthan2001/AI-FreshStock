@@ -19,7 +19,6 @@ import {
   ChevronDown,
   ChevronUp,
   HelpCircle,
-  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,9 +26,10 @@ import {
   getEvaluationMetrics,
   runForecast,
   getForecastRuns,
-  explainProductForecast,
-  ForecastExplainResponse,
+  explainRunProductForecast,
+  RunProductExplainResponse,
 } from '@/lib/api/forecasts';
+import { WhyThisForecastModal } from '@/components/forecasts/WhyThisForecastModal';
 import { ForecastRun, ModelEvaluationMetrics } from '@/lib/api/types';
 
 /**
@@ -87,8 +87,12 @@ export default function ForecastsPage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [explainData, setExplainData] = useState<ForecastExplainResponse | null>(null);
+  const [explainOpen, setExplainOpen] = useState(false);
+  const [explainData, setExplainData] = useState<RunProductExplainResponse | null>(null);
   const [explainLoading, setExplainLoading] = useState(false);
+  const [explainError, setExplainError] = useState<string | null>(null);
+  const [explainProductId, setExplainProductId] = useState<string | null>(null);
+  const [explainProductName, setExplainProductName] = useState<string | null>(null);
 
   // Forecast date selection (default tomorrow)
   const tomorrowStr = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -119,16 +123,19 @@ export default function ForecastsPage() {
     fetchData();
   }, []);
 
-  const handleExplain = async (productId: string) => {
+  const handleExplain = async (productId: string, productName?: string) => {
+    if (!latestRun?.id) return;
+    setExplainProductId(productId);
+    setExplainProductName(productName || null);
+    setExplainOpen(true);
+    setExplainError(null);
+    setExplainData(null);
     try {
       setExplainLoading(true);
-      const res = await explainProductForecast(
-        productId,
-        latestRun?.runDate ? String(latestRun.runDate).slice(0, 10) : undefined,
-      );
+      const res = await explainRunProductForecast(latestRun.id, productId);
       setExplainData(res);
     } catch (err: any) {
-      setError(err?.message || 'Failed to load forecast explanation');
+      setExplainError(err?.message || 'Failed to load forecast explanation');
     } finally {
       setExplainLoading(false);
     }
@@ -569,7 +576,7 @@ export default function ForecastsPage() {
                           variant="ghost"
                           size="sm"
                           disabled={explainLoading}
-                          onClick={() => handleExplain(r.productId)}
+                          onClick={() => handleExplain(r.productId, r.product?.name)}
                           className="h-7 px-2 text-xs gap-1"
                         >
                           <HelpCircle className="h-3.5 w-3.5 text-emerald-700" />
@@ -626,83 +633,19 @@ export default function ForecastsPage() {
       )}
 
       {/* 6. Forecast Explainability Modal (FR-056) */}
-      {explainData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="bg-card w-full max-w-lg rounded-xl border border-border p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-border/80 pb-3">
-              <div>
-                <h3 className="font-semibold text-base text-foreground flex items-center gap-2">
-                  <HelpCircle className="h-5 w-5 text-emerald-600" />
-                  Why This Forecast: {explainData.productName || explainData.productId}
-                </h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Method: {explainData.method} • Model: {explainData.modelVersion}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setExplainData(null)}
-                className="text-muted-foreground hover:text-foreground p-1 rounded-md"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-900 leading-relaxed">
-              <strong>Non-Causal Notice:</strong> {explainData.nonCausalNotice}
-            </div>
-
-            <div className="flex items-center justify-between text-xs bg-muted/40 p-3 rounded-lg border">
-              <span className="text-muted-foreground">Predicted Sales ({explainData.targetDate}):</span>
-              <span className="font-mono font-bold text-sm text-emerald-700">
-                {explainData.forecastedQtyKg.toFixed(2)} kg
-              </span>
-            </div>
-
-            {explainData.topFeatures.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-4">
-                No model feature contributions available for this product.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Top Contributing Factors
-                </h4>
-                {explainData.topFeatures.map((f) => (
-                  <div
-                    key={f.feature}
-                    className="flex items-center justify-between p-2.5 rounded-lg border bg-background text-xs"
-                  >
-                    <div>
-                      <div className="font-medium text-foreground">{f.label}</div>
-                      <div className="text-[11px] text-muted-foreground font-mono">
-                        Input value: {f.value}
-                      </div>
-                    </div>
-                    <span
-                      className={`font-mono font-bold px-2 py-0.5 rounded ${
-                        f.direction === 'positive'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : f.direction === 'negative'
-                          ? 'bg-rose-100 text-rose-800'
-                          : 'bg-muted text-muted-foreground'
-                      }`}
-                    >
-                      {f.contributionKg > 0 ? `+${f.contributionKg}` : f.contributionKg} kg
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="flex justify-end pt-2 border-t border-border/80">
-              <Button variant="outline" size="sm" onClick={() => setExplainData(null)}>
-                Close
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <WhyThisForecastModal
+        open={explainOpen}
+        loading={explainLoading}
+        error={explainError}
+        productName={explainProductName}
+        data={explainData}
+        onClose={() => setExplainOpen(false)}
+        onRetry={() => {
+          if (explainProductId) {
+            void handleExplain(explainProductId, explainProductName || undefined);
+          }
+        }}
+      />
     </div>
   );
 }
