@@ -105,11 +105,38 @@ export class ForecastsService {
       throw new NotFoundException('No active products with valid ML dataset mappings found to generate forecast');
     }
 
-    // Call ML microservice batch prediction
-    const mlBatchRes = await this.mlClientService.predictBatch(requests);
-    const evalReport = await this.mlClientService.getEvaluation();
-
+    // Call ML microservice batch prediction (never silently fall back to fake 15 kg COMPLETED runs)
     const startedAt = new Date();
+    let mlBatchRes;
+    let evalReport;
+    try {
+      mlBatchRes = await this.mlClientService.predictBatch(requests);
+      evalReport = await this.mlClientService.getEvaluation();
+    } catch (err: any) {
+      await this.prisma.forecastRun.create({
+        data: {
+          runDate: targetDateObj,
+          modelVersion: 'ml-unavailable',
+          status: ForecastRunStatus.FAILED,
+          startedAt,
+          completedAt: new Date(),
+          triggeredById: actorId,
+        },
+      });
+      await this.auditService.record({
+        actorId,
+        action: 'RUN_FORECAST_FAILED',
+        entity: 'ForecastRun',
+        newValues: {
+          runDate: targetDateStr,
+          reason: err?.message || 'ML service failure',
+        },
+        ipAddress,
+        userAgent,
+      });
+      throw err;
+    }
+
     const completedAt = new Date();
 
     // Persist ForecastRun and ForecastResult items in a single atomic transaction
@@ -128,11 +155,10 @@ export class ForecastsService {
 
       for (let i = 0; i < requests.length; i++) {
         const req = requests[i];
-        const res = mlBatchRes.items[i] || {
-          forecastedQtyKg: 15.0,
-          lowerBoundKg: 10.0,
-          upperBoundKg: 20.0,
-        };
+        const res = mlBatchRes.items[i];
+        if (!res) {
+          throw new Error(`Missing ML prediction item for ${req.productId}`);
+        }
 
         await tx.forecastResult.create({
           data: {
@@ -182,7 +208,8 @@ export class ForecastsService {
    */
   async getLatestForecastRun() {
     const latest = await this.prisma.forecastRun.findFirst({
-      orderBy: [{ runDate: 'desc' }, { createdAt: 'desc' }],
+      where: { status: ForecastRunStatus.COMPLETED },
+      orderBy: { createdAt: 'desc' },
       include: {
         results: {
           include: {

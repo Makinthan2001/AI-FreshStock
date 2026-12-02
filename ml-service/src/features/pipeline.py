@@ -1,6 +1,6 @@
 import logging
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 import numpy as np
 import pandas as pd
 
@@ -68,10 +68,58 @@ def load_raw_data(data_source_dir: Path) -> Dict[str, pd.DataFrame]:
     }
 
 
+def prepare_reference_cache(raw_data: Dict[str, pd.DataFrame]) -> Dict[str, Any]:
+    """
+    Pre-parses all date columns and indexes per-product/per-date lookups ONCE
+    at startup (or once per batch) so batch inference avoids repeated pd.to_datetime() scans.
+    """
+    dd = raw_data["daily_demand"].copy()
+    dd["date"] = pd.to_datetime(dd["date"])
+    dd = dd.sort_values(["product_id", "date"]).reset_index(drop=True)
+
+    products = raw_data["products"].copy()
+    weather = raw_data["weather"].copy()
+    weather["date"] = pd.to_datetime(weather["date"])
+
+    market = raw_data["market_prices"].copy()
+    market["date"] = pd.to_datetime(market["date"])
+
+    holidays = raw_data["holidays"].copy()
+    holidays["date"] = pd.to_datetime(holidays["date"])
+    holidays_dedup = holidays.drop_duplicates(subset=["date"])
+
+    by_product: Dict[str, pd.DataFrame] = {
+        pid: grp.reset_index(drop=True)
+        for pid, grp in dd.groupby("product_id", sort=False)
+    }
+    weather_by_date = {
+        row["date"]: (float(row["temperature_c"]), float(row["rainfall_mm"]), float(row["humidity_percent"]))
+        for _, row in weather.iterrows()
+    }
+    market_by_key = {
+        (row["date"], row["product_id"]): float(row["wholesale_price_per_kg"])
+        for _, row in market.iterrows()
+    }
+    products_by_id = {
+        row["product_id"]: row
+        for _, row in products.iterrows()
+    }
+
+    return {
+        "by_product": by_product,
+        "products_df": products,
+        "products_by_id": products_by_id,
+        "weather_by_date": weather_by_date,
+        "market_by_key": market_by_key,
+        "hol_type_lookup": dict(zip(holidays_dedup["date"], holidays_dedup["event_type"])),
+        "holiday_dates": set(holidays_dedup["date"]),
+    }
+
+
 def compute_past_only_features(prod_df: pd.DataFrame) -> pd.DataFrame:
     """
     Shared strictly past-only per-product feature engineering.
-    Used identically by both batch matrix construction and real-time single-row inference.
+    Used identically by both batch matrix construction and real-time single/batch inference.
     Never uses .bfill() or target-day observations.
     """
     g = prod_df.sort_values("date").copy()
@@ -165,7 +213,6 @@ def build_feature_matrix(
     parts = [compute_past_only_features(grp) for _, grp in df.groupby("product_id", sort=False)]
     df = pd.concat(parts, ignore_index=True)
 
-    # Safe past-only warm-up handling: exclude initial 28 days lacking full lag history
     df = df.dropna(subset=["lag_28"]).reset_index(drop=True)
     df["date_str"] = df["date"].dt.strftime("%Y-%m-%d")
 
@@ -177,52 +224,42 @@ def build_feature_matrix(
     return df
 
 
-def extract_single_feature_vector(
+def _resolve_product_id(product_id: str, products_df: pd.DataFrame) -> str:
+    if product_id in set(products_df["product_id"]):
+        return product_id
+    name_match = products_df[products_df["product_name"].str.lower().str.contains(product_id.lower())]
+    if len(name_match) > 0:
+        return str(name_match.iloc[0]["product_id"])
+    if "car" in product_id.lower():
+        return "P002"
+    return "P001"
+
+
+def extract_single_feature_vector_cached(
+    cache: Dict[str, Any],
     product_id: str,
     target_date_str: str,
-    history_df: pd.DataFrame,
-    products_df: pd.DataFrame,
-    weather_df: pd.DataFrame,
-    market_df: pd.DataFrame,
-    holidays_df: pd.DataFrame,
     selling_price: Optional[float] = None,
     is_promotion: Optional[bool] = None,
     temperature: Optional[float] = None,
     rainfall: Optional[float] = None,
     humidity: Optional[float] = None,
 ) -> pd.DataFrame:
-    """
-    Extracts a single-row 37-feature vector for real-time inference on target_date
-    using the exact same compute_past_only_features() logic as batch training.
-    """
+    """Fast O(1)-indexed single-row feature vector extraction using pre-parsed reference cache."""
     target_date = pd.to_datetime(target_date_str)
+    product_id = _resolve_product_id(product_id, cache["products_df"])
 
-    if product_id not in set(products_df["product_id"]):
-        name_match = products_df[products_df["product_name"].str.lower().str.contains(product_id.lower())]
-        if len(name_match) > 0:
-            product_id = name_match.iloc[0]["product_id"]
-        elif "car" in product_id.lower():
-            product_id = "P002"
-        elif "tom" in product_id.lower():
-            product_id = "P001"
-        else:
-            product_id = "P001"
-
-    hist_dates = pd.to_datetime(history_df["date"])
-    prod_hist = history_df[(history_df["product_id"] == product_id) & (hist_dates < target_date)].copy()
-    prod_hist["date"] = pd.to_datetime(prod_hist["date"])
-    prod_hist = prod_hist.sort_values("date").reset_index(drop=True)
-
+    full_prod_df = cache["by_product"][product_id]
+    prod_hist = full_prod_df[full_prod_df["date"] < target_date]
     if len(prod_hist) < 28:
-        # Fallback for dates before historical start or empty slice: use latest 60 historical days
-        prod_hist = history_df[history_df["product_id"] == product_id].copy()
-        prod_hist["date"] = pd.to_datetime(prod_hist["date"])
-        prod_hist = prod_hist.sort_values("date").tail(60).reset_index(drop=True)
+        prod_hist = full_prod_df.tail(60)
+    else:
+        # Only last 60 days are needed to compute lag_28, rolling_mean_28, and ewm_mean_7 accurately
+        prod_hist = prod_hist.tail(60)
 
-    prod_meta = products_df[products_df["product_id"] == product_id].iloc[0]
+    prod_meta = cache["products_by_id"][product_id]
+    target_match = full_prod_df[full_prod_df["date"] == target_date]
 
-    # Resolve target-day known/overridden inputs
-    target_match = history_df[(history_df["product_id"] == product_id) & (hist_dates == target_date)]
     if selling_price is not None:
         p_sell = float(selling_price)
     elif len(target_match) > 0:
@@ -230,7 +267,7 @@ def extract_single_feature_vector(
     else:
         p_sell = (
             float(prod_hist["selling_price_per_kg"].iloc[-1])
-            if "selling_price_per_kg" in prod_hist and len(prod_hist) > 0
+            if len(prod_hist) > 0
             else float(prod_meta["typical_selling_price_per_kg"])
         )
 
@@ -259,13 +296,11 @@ def extract_single_feature_vector(
     )
     featured = compute_past_only_features(combined).iloc[[-1]].copy()
 
-    # Weather covariates
-    w_dates = pd.to_datetime(weather_df["date"])
-    w_match = weather_df[w_dates == target_date]
-    if len(w_match) > 0:
-        temp = temperature if temperature is not None else float(w_match["temperature_c"].iloc[0])
-        rain = rainfall if rainfall is not None else float(w_match["rainfall_mm"].iloc[0])
-        hum = humidity if humidity is not None else float(w_match["humidity_percent"].iloc[0])
+    w_tuple = cache["weather_by_date"].get(target_date)
+    if w_tuple is not None:
+        temp = temperature if temperature is not None else w_tuple[0]
+        rain = rainfall if rainfall is not None else w_tuple[1]
+        hum = humidity if humidity is not None else w_tuple[2]
     else:
         temp = temperature if temperature is not None else 28.0
         rain = rainfall if rainfall is not None else 0.0
@@ -276,23 +311,15 @@ def extract_single_feature_vector(
     featured["humidity_percent"] = float(hum)
     featured["is_rainy"] = int(rain > 0)
 
-    # Wholesale market price
-    m_dates = pd.to_datetime(market_df["date"])
-    m_match = market_df[(m_dates == target_date) & (market_df["product_id"] == product_id)]
-    if len(m_match) > 0:
-        p_wholesale = float(m_match["wholesale_price_per_kg"].iloc[0])
-    else:
-        p_wholesale = float(prod_meta["typical_purchase_price_per_kg"])
-
+    p_wholesale = cache["market_by_key"].get(
+        (target_date, product_id),
+        float(prod_meta["typical_purchase_price_per_kg"]),
+    )
     featured["wholesale_price_per_kg"] = p_wholesale
     featured["price_ratio"] = p_sell / (p_wholesale + 1e-4)
 
-    # Calendar & holidays
-    holidays_copy = holidays_df.copy()
-    holidays_copy["date"] = pd.to_datetime(holidays_copy["date"])
-    holidays_dedup = holidays_copy.drop_duplicates(subset=["date"])
-    hol_type_lookup = dict(zip(holidays_dedup["date"], holidays_dedup["event_type"]))
-    holiday_dates = set(holidays_dedup["date"])
+    holiday_dates = cache["holiday_dates"]
+    hol_type_lookup = cache["hol_type_lookup"]
 
     featured["day_of_week"] = target_date.day_of_week
     featured["day_of_month"] = target_date.day
@@ -310,7 +337,6 @@ def extract_single_feature_vector(
     featured["is_post_holiday"] = int((target_date - pd.Timedelta(days=1)) in holiday_dates)
     featured["holiday_x_promo"] = int(featured["is_holiday"].iloc[0] * promo_active)
 
-    # Cyclical calendar encodings
     featured["dow_sin"] = np.sin(2 * np.pi * featured["day_of_week"] / 7.0)
     featured["dow_cos"] = np.cos(2 * np.pi * featured["day_of_week"] / 7.0)
     featured["month_sin"] = np.sin(2 * np.pi * featured["month"] / 12.0)
@@ -323,3 +349,39 @@ def extract_single_feature_vector(
     featured["product_idx"] = pd.Categorical([product_idx], categories=list(range(1, 16)))
 
     return featured[FEATURE_COLUMNS]
+
+
+def extract_single_feature_vector(
+    product_id: str,
+    target_date_str: str,
+    history_df: pd.DataFrame,
+    products_df: pd.DataFrame,
+    weather_df: pd.DataFrame,
+    market_df: pd.DataFrame,
+    holidays_df: pd.DataFrame,
+    selling_price: Optional[float] = None,
+    is_promotion: Optional[bool] = None,
+    temperature: Optional[float] = None,
+    rainfall: Optional[float] = None,
+    humidity: Optional[float] = None,
+) -> pd.DataFrame:
+    """Backward-compatible single-row extractor delegating to prepare_reference_cache."""
+    cache = prepare_reference_cache(
+        {
+            "daily_demand": history_df,
+            "products": products_df,
+            "weather": weather_df,
+            "market_prices": market_df,
+            "holidays": holidays_df,
+        }
+    )
+    return extract_single_feature_vector_cached(
+        cache=cache,
+        product_id=product_id,
+        target_date_str=target_date_str,
+        selling_price=selling_price,
+        is_promotion=is_promotion,
+        temperature=temperature,
+        rainfall=rainfall,
+        humidity=humidity,
+    )

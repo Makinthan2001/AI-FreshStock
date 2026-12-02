@@ -431,15 +431,31 @@ export default function ForecastsPage() {
                 AI Model Status
                 <InfoTooltip text="AI model in use to generate sales predictions." />
               </div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-sm font-semibold text-[#166534]">Active</span>
-                <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#F0FDF4] border border-[#E2E8F0] text-[#1E293B]">
-                  {latestRun.modelVersion}
-                </span>
-              </div>
-              <div className="text-[11px] text-[#64748B] truncate">
-                Operator: {latestRun.triggeredBy?.fullName || latestRun.triggeredBy?.username || 'System Administrator'}
-              </div>
+              {latestRun.modelVersion === 'fallback-heuristic' ? (
+                <>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-sm font-semibold text-amber-700">Fallback Heuristic</span>
+                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900">
+                      fallback-heuristic
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-amber-700">
+                    Warning: Fallback estimate, not LightGBM. Re-run forecast.
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-sm font-semibold text-[#166534]">Active</span>
+                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#F0FDF4] border border-[#E2E8F0] text-[#1E293B]">
+                      {latestRun.modelVersion}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-[#64748B] truncate">
+                    Operator: {latestRun.triggeredBy?.fullName || latestRun.triggeredBy?.username || 'System Administrator'}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -588,7 +604,15 @@ export default function ForecastsPage() {
                   <span className="text-muted-foreground">Model: {run.modelVersion}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center rounded bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">
+                  <span
+                    className={`inline-flex items-center rounded px-2 py-0.5 font-medium ${
+                      run.status === 'FAILED'
+                        ? 'bg-rose-100 text-rose-800'
+                        : run.modelVersion === 'fallback-heuristic'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-emerald-100 text-emerald-800'
+                    }`}
+                  >
                     {run.status}
                   </span>
                   <span className="text-muted-foreground">

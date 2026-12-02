@@ -1,0 +1,507 @@
+================================================================================
+AI FRESHSTOCK — DEMAND FORECASTS COMPLETE MANUAL TESTING CHECKLIST
+================================================================================
+Target Page  : http://localhost:3000/forecasts
+Backend API  : http://localhost:4000/v1/forecasts/*
+ML Service   : http://localhost:8000 (FastAPI + LightGBM v1.2.0-lgb, 37 features)
+Target Role  : ADMIN only (WEIGHER and CASHIER have no access)
+Currency/Unit: LKR | kg
+
+IMPORTANT IMPLEMENTATION NOTES FOR TESTERS:
+- Every test case below reflects the ACTUAL implemented code in:
+  - frontend/src/app/(admin)/forecasts/page.tsx
+  - backend/src/modules/forecasts/forecasts.controller.ts & forecasts.service.ts
+  - backend/src/lib/ml-client/ml-client.service.ts
+  - ml-service/src/model_loader.py, pipeline.py, evaluator.py, routes.py
+- Features requested in the QA specification that do NOT exist in the current
+  codebase are explicitly marked [NOT IMPLEMENTED] so no false defects are logged.
+
+================================================================================
+SECTION 1 — FORECAST METRICS
+================================================================================
+
+Test Case ID: DF-MTR-01
+Feature: Forecast Accuracy — Active Model Status, Version & Historical Metrics
+Test Scenario: Verify Forecast Accuracy card displays live v1.2.0-lgb evaluation metrics.
+Preconditions:
+- ml-service is running on http://localhost:8000 with v1.2.0-lgb loaded.
+- Backend (:4000) and Frontend (:3000) are running.
+- Logged in as ADMIN on http://localhost:3000/forecasts.
+Steps:
+1. Open http://localhost:3000/forecasts.
+2. Inspect the "Forecast Accuracy" card header and the 3 metric boxes.
+3. Inspect the disclaimer line below the 3 metric boxes.
+Expected Result:
+- Header shows: "Forecast Accuracy", green pill "Running", and "v1.2.0-lgb".
+- Right side shows: "Historical Test Comparison".
+- Box 1 (WAPE): "11.38%", secondary text "(Basic: 17.18%)", badge "-33.8% vs Basic".
+- Box 2 (MAE): "2.252 kg", secondary text "(Basic: 3.399 kg)", badge "-33.7% vs Basic".
+- Box 3 (RMSE): "3.530 kg", secondary text "(Basic: 5.034 kg)", badge "-29.9% vs Basic".
+- Disclaimer reads: "* Based on historical test data. Actual future sales may differ."
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+Test Case ID: DF-MTR-02
+Feature: Forecast Accuracy — Technical Details Expand / Collapse
+Test Scenario: Verify "Show Technical Details" is collapsed by default and toggles cleanly.
+Preconditions: On http://localhost:3000/forecasts with ml-service running.
+Steps:
+1. On initial page load, confirm technical details are hidden.
+2. Click "Show Technical Details".
+3. Inspect the expanded panel, then click "Hide Technical Details".
+Expected Result:
+- Technical details are hidden on page load.
+- Clicking "Show Technical Details" reveals:
+  - AI Prediction Model: v1.2.0-lgb
+  - Strict Zero Target Leakage (.shift(1) Lags & Rolling Statistics)
+  - Features: 37 Engineered Features
+  - Validation: Chronological Test Split
+  - WAPE: 11.38%, MAE: 2.25 kg, RMSE: 3.53 kg
+- Clicking "Hide Technical Details" collapses the panel again.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+Test Case ID: DF-MTR-03
+Feature: Forecast Accuracy — ML Service Unavailable / Error State
+Test Scenario: Verify Forecast Accuracy shows an unavailable notice instead of stale v1.0.0 metrics when ml-service is offline.
+Preconditions: Stop ml-service (port 8000) temporarily while backend (:4000) and frontend (:3000) stay running.
+Steps:
+1. Refresh http://localhost:3000/forecasts (or click Refresh).
+2. Inspect the area above "Expected Vegetable Sales".
+3. Restart ml-service on port 8000 and click "Retry".
+Expected Result:
+- Backend GET /v1/forecasts/evaluation returns 503 Service Unavailable (no fake 12.74% / fallback-heuristic metrics).
+- UI displays an amber banner: "ML Evaluation Unavailable: Could not retrieve live model accuracy metrics from the ML service. Please ensure the ML service is running." with a "Retry" button.
+- After restarting ml-service and clicking "Retry", v1.2.0-lgb metrics (11.38%, 2.252 kg, 3.530 kg) return.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+Test Case ID: DF-MTR-04
+Feature: Forecast Accuracy — Loading State
+Test Scenario: Verify loading skeleton appears while forecast data is fetching.
+Preconditions: Logged in as ADMIN; open browser DevTools -> Network -> Slow 3G.
+Steps:
+1. Reload http://localhost:3000/forecasts with Slow 3G throttling.
+Expected Result:
+- Refresh icon spins and Expected Vegetable Sales shows 5 animated pulse skeleton rows while loading.
+- Once loaded, skeleton disappears and real data renders.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+================================================================================
+SECTION 2 — OVERALL PREDICTION ERROR (WAPE)
+================================================================================
+ACTUAL IMPLEMENTATION FORMULA (ml-service/src/models/evaluator.py -> compute_metrics):
+  WAPE = (sum(|y_true - y_pred|) / sum(y_true)) * 100  (clipped y_pred >= 0)
+  Calculated over the 690-row chronological hold-out test set (2025-11-16 to 2025-12-31).
+  Improvement % = ((lgb_wape - seasonalNaive7_wape) / seasonalNaive7_wape) * 100.
+
+Test Case ID: DF-WAPE-01
+Feature: WAPE Display, Formatting & Aggregation Across All 15 Products
+Test Scenario: Verify WAPE value matches the test-set aggregate across all 15 products.
+Preconditions: On /forecasts with ml-service running v1.2.0-lgb.
+Steps:
+1. Inspect the WAPE card and hover/click the info (i) icon next to "WAPE".
+2. Compare displayed WAPE against GET http://localhost:8000/v1/evaluation in DevTools Network tab.
+Expected Result:
+- Tooltip explains: "Overall prediction error as a percentage of total test sales. Lower is better."
+- Displayed value is "11.38%" with "(Basic: 17.18%)" and "-33.8% vs Basic", matching /v1/evaluation JSON.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+Test Case ID: DF-WAPE-02
+Feature: WAPE Edge Cases (Empty Historical Data / Zero Actual Demand / Interactive Date Filter)
+Test Scenario: Verify edge-case handling for Overall Prediction Error.
+Preconditions: Inspect evaluator.py and forecasts/page.tsx.
+Steps:
+1. Check evaluator.py behavior when sum(y_true) == 0 (`if sum_true > 0 else 0.0`) and clipping (`np.clip(y_pred, a_min=0, a_max=None)`).
+2. Check /forecasts UI for any interactive date-range filter or live actual-vs-predicted comparison on WAPE.
+Expected Result:
+- Backend evaluator safely returns `0.0` when `sum_true <= 0` and clips negative predictions to `0`.
+- [NOT IMPLEMENTED]: Live interactive date-range filtering or live store actual-vs-predicted WAPE recalculation in the UI (the UI displays fixed historical test-set evaluation metrics from metadata.json).
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+================================================================================
+SECTION 3 — AVERAGE DAILY PREDICTION ERROR (MAE)
+================================================================================
+ACTUAL IMPLEMENTATION FORMULA (ml-service/src/models/evaluator.py -> compute_metrics):
+  Uses MAE (Mean Absolute Error in kg), NOT MAPE or WAPE:
+  MAE = mean(|y_true - y_pred|) across all 690 product-day test rows (15 products x 46 days).
+
+Test Case ID: DF-MAE-01
+Feature: MAE Display & Unit Formatting
+Test Scenario: Verify MAE displays in kg with 3 decimal places and baseline comparison.
+Preconditions: On /forecasts with ml-service running v1.2.0-lgb.
+Steps:
+1. Inspect the MAE metric box and click/hover its info (i) icon.
+2. Compare against /v1/evaluation JSON (`testMetrics.mae` and `baselineComparison.seasonalNaive7.mae`).
+Expected Result:
+- Tooltip explains: "Average daily prediction error per product in kilograms. Lower is better."
+- Displays "2.252 kg", "(Basic: 3.399 kg)", and "-33.7% vs Basic".
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+Test Case ID: DF-MAE-02
+Feature: Average Daily Error Date-Range / Missing Days / Zero Sales Filter
+Test Scenario: Check whether the UI supports filtering MAE by custom date ranges or missing days.
+Preconditions: On /forecasts.
+Steps:
+1. Inspect the Forecast Accuracy card for any date-range picker or missing-day selector.
+Expected Result:
+- [NOT IMPLEMENTED]: Accuracy metrics (MAE/RMSE/WAPE) represent the fixed chronological test-set benchmark (2025-11-16 to 2025-12-31) from metadata.json; custom date-range filtering of MAE is not implemented in the UI.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+================================================================================
+SECTION 4 — LARGE PREDICTION ERROR (RMSE)
+================================================================================
+ACTUAL IMPLEMENTATION FORMULA (ml-service/src/models/evaluator.py -> compute_metrics):
+  Uses RMSE (Root Mean Squared Error in kg):
+  RMSE = sqrt(mean((y_true - y_pred)^2)) across the 690 test rows.
+
+Test Case ID: DF-RMSE-01
+Feature: RMSE Display & Baseline Comparison
+Test Scenario: Verify RMSE displays in kg with 3 decimal places and baseline comparison.
+Preconditions: On /forecasts with ml-service running v1.2.0-lgb.
+Steps:
+1. Inspect the RMSE metric box and click/hover its info (i) icon.
+Expected Result:
+- Tooltip explains: "Root Mean Squared Error, highlighting larger prediction mistakes. Lower is better."
+- Displays "3.530 kg", "(Basic: 5.034 kg)", and "-29.9% vs Basic".
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+Test Case ID: DF-RMSE-02
+Feature: Per-Product Large Prediction Error Threshold & Sorted Outlier List
+Test Scenario: Check whether the UI implements a per-product large-error threshold or outlier table.
+Preconditions: On /forecasts.
+Steps:
+1. Inspect /forecasts for a "Large Error Products" table, threshold filter, or per-product actual-vs-predicted error column.
+Expected Result:
+- [NOT IMPLEMENTED]: The UI shows aggregate RMSE (3.530 kg) rather than a per-product large-error threshold table or outlier sorting. (Product-wise error analysis is documented offline in docs/PRODUCT_WISE_FORECAST_ERROR_INVESTIGATION.md.)
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+================================================================================
+SECTION 5 — SELECT TOMORROW DATE
+================================================================================
+
+Test Case ID: DF-DATE-01
+Feature: Default Forecast Date Selection (Tomorrow)
+Test Scenario: Verify the Forecast Date input defaults to tomorrow's UTC date on page load.
+Preconditions: Open http://localhost:3000/forecasts.
+Steps:
+1. Inspect the "Forecast Date:" date input in the top-right action bar immediately after loading /forecasts.
+Expected Result:
+- Date input defaults to tomorrow's date (`YYYY-MM-DD`, computed as `Date.now() + 24h` in UTC).
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+Test Case ID: DF-DATE-02
+Feature: Selecting Future Dates & Displaying Forecast Date After Run
+Test Scenario: Verify selecting a different future date passes that exact date to the backend and displays it in UTC format.
+Preconditions: On /forecasts with ml-service running.
+Steps:
+1. Click the "Forecast Date:" input and select a future date (e.g., 3 days from today).
+2. Click "Run Day-Ahead Forecast".
+3. Inspect the "POST /v1/forecasts/run" request payload in DevTools Network tab and the "Sales Forecast For" card after completion.
+Expected Result:
+- Request body sends `{"targetDate": "<selected YYYY-MM-DD>"}`.
+- "Sales Forecast For" displays the selected date formatted in UTC (`Weekday, D Month YYYY`), matching the selected date.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+Test Case ID: DF-DATE-03
+Feature: Past Date Selection Behavior
+Test Scenario: Verify how the date picker and backend handle selecting a past date.
+Preconditions: On /forecasts.
+Steps:
+1. Check if the `<input type="date">` has a `min` attribute preventing past dates.
+2. Select a past date (e.g., `2025-12-01`) and observe behavior.
+Expected Result:
+- [NOT IMPLEMENTED — Past-date restriction]: The `<input type="date">` has no `min` attribute and `RunForecastDto` accepts any valid ISO date (`@IsDateString()`), so past dates can be selected and forecast.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+================================================================================
+SECTION 6 — RUN DAY-AHEAD FORECAST
+================================================================================
+
+Test Case ID: DF-RUN-01
+Feature: Run Day-Ahead Forecast End-to-End (v1.2.0-lgb, 37 Features, DB Persistence)
+Test Scenario: Verify clicking "Run Day-Ahead Forecast" runs v1.2.0-lgb, prevents duplicate clicks, saves ForecastRun in PostgreSQL, and persists after refresh.
+Preconditions: ml-service (:8000), backend (:4000), PostgreSQL, and frontend (:3000) are running. Logged in as ADMIN.
+Steps:
+1. Open DevTools -> Network tab on /forecasts.
+2. Ensure "Forecast Date:" is set to tomorrow's date.
+3. Click "Run Day-Ahead Forecast".
+4. Immediately observe the button state while the request is in flight.
+5. Wait for completion and inspect:
+   - Success banner at top of page
+   - Network response of `POST /v1/forecasts/run`
+   - Network response of `GET /v1/forecasts/latest`
+   - "AI Model Status" card
+6. Hard-refresh the browser (`Ctrl+F5`) and verify the forecast persists.
+Expected Result:
+- Button is enabled before click; during execution it disables and shows "Calculating..." with a spinning icon (preventing duplicate clicks).
+- `POST /v1/forecasts/run` returns HTTP 200 with `modelVersion: "v1.2.0-lgb"`, `runDate` matching targetDate, `startedAt` timestamp, and 15 finite non-negative product predictions (`lowerBoundKg <= forecastedQtyKg <= upperBoundKg`).
+- Success banner appears: `Sales forecast successfully generated for <YYYY-MM-DD>! (AI Model: v1.2.0-lgb)`.
+- `GET /v1/forecasts/latest` returns the newly saved `ForecastRun` ID with `modelVersion: "v1.2.0-lgb"`.
+- Refreshing the browser (`Ctrl+F5`) still shows `Active v1.2.0-lgb` and the new forecast quantities.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+Test Case ID: DF-RUN-02
+Feature: Run Day-Ahead Forecast — ML Service Unavailable (No Silent Fallback to v1.0.0)
+Test Scenario: Verify forecast run fails cleanly with an error message when ml-service is down, rather than silently returning v1.0.0.
+Preconditions: Stop ml-service on port 8000 temporarily.
+Steps:
+1. On /forecasts, click "Run Day-Ahead Forecast".
+2. Observe the UI error banner and DevTools Network response for `POST /v1/forecasts/run`.
+3. Restart ml-service on port 8000 afterwards.
+Expected Result:
+- `POST /v1/forecasts/run` returns HTTP 503 (because `MLClientService.getEvaluation()` throws `ServiceUnavailableException` when ml-service is unreachable).
+- Red error banner displays the failure message; NO fake `v1.0.0-lgb` forecast run is saved to PostgreSQL.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+================================================================================
+SECTION 7 — EXPECTED VEGETABLE SALES
+================================================================================
+
+Test Case ID: DF-TBL-01
+Feature: Expected Vegetable Sales Table — All 15 Products, Quantities, Ranges & Total Sum
+Test Scenario: Verify all 15 active vegetables appear in alphabetical order and their sum equals "Expected Total Sales".
+Preconditions: Latest forecast run completed on /forecasts.
+Steps:
+1. Inspect the badge "Showing 15 vegetable predictions" above the table.
+2. Check every row has: Vegetable Name, Product Code (`VEG-...`), Category, Selling Price / kg (`Rs. ...`), Expected Sales (`kg`), Estimated Sales Range (`lower – upper kg` + green bar), Prediction Confidence ("Estimated Range"), and "Why?" button.
+3. Sum all 15 "Expected Sales (kg)" values manually and compare with "Expected Total Sales" in the summary strip.
+4. Confirm alphabetical order (`Beans`, `Beetroot`, `Brinjal`, `Cabbage`, `Capsicum`, `Carrots`, `Cauliflower`, `Cucumber`, `Green Chilli`, `Ladies' Fingers`, `Leeks`, `Potato`, `Pumpkin`, `Red Onion`, `Tomato`).
+Expected Result:
+- All 15 active canonical vegetables are displayed in ascending alphabetical order.
+- Every prediction is `>= 0.00 kg` and within its `lower – upper` range.
+- Sum of the 15 row predictions equals "Expected Total Sales" (within 0.01–0.05 kg rounding from 2-decimal display).
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+Test Case ID: DF-TBL-02
+Feature: Unmapped / Deactivated Products Handling
+Test Scenario: Verify how custom products not in P001..P015 or deactivated products are handled.
+Preconditions: A custom product (e.g., "QA Baby Spinach") exists or one of the 15 products is deactivated in /products.
+Steps:
+1. Run Day-Ahead Forecast and check the Expected Vegetable Sales table.
+Expected Result:
+- Deactivated products are excluded (`where: { isActive: true }`).
+- Custom products whose names do not match `PRODUCT_NAME_MAP` (`P001`–`P015`) in `forecasts.service.ts` are skipped with a backend warning log and do not crash the forecast run.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+================================================================================
+SECTION 8 — WHY? BUTTON
+================================================================================
+
+Test Case ID: DF-WHY-01
+Feature: Why? Button Visibility, Request Parameters & Modal Lifecycle
+Test Scenario: Verify clicking "Why?" passes the exact productId and targetDate and allows closing/reopening for different products.
+Preconditions: Expected Vegetable Sales table is populated on /forecasts.
+Steps:
+1. Confirm every row in Expected Vegetable Sales has a "Why?" button.
+2. Click "Why?" on **Tomato**, inspect the `GET /v1/forecasts/explain/<productId>?targetDate=<YYYY-MM-DD>` request in DevTools, then close the modal via the `X` or `Close` button.
+3. Click "Why?" on **Red Onion** (or **Capsicum**) and compare the modal content.
+Expected Result:
+- Each row shows a "Why?" button (disabled while `explainLoading` is true).
+- Clicking sends the exact product UUID and `latestRun.runDate` (`YYYY-MM-DD`) to `/v1/forecasts/explain/:productId`.
+- Closing resets the modal cleanly; clicking a different product loads that product's own explanation.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+Test Case ID: DF-WHY-02
+Feature: Why? Button API Failure Handling
+Test Scenario: Verify graceful error display if `/v1/forecasts/explain/:productId` fails.
+Preconditions: Stop ml-service temporarily (or block `/forecasts/explain/` in DevTools Network).
+Steps:
+1. Click "Why?" on any vegetable row.
+Expected Result:
+- Modal does not crash; an error banner or fallback message is handled cleanly without freezing the UI (`explainLoading` resets to false).
+- Re-enable ml-service after testing.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+================================================================================
+SECTION 9 — TREESHAP EXPLANATION
+================================================================================
+
+Test Case ID: DF-SHAP-01
+Feature: TreeSHAP Modal Content, Log1p-to-kg Mapping & Non-Causal Notice
+Test Scenario: Verify the "Why This Forecast" modal displays valid v1.2.0-lgb TreeSHAP attributions and non-causal notice.
+Preconditions: Click "Why?" on **Tomato** on /forecasts with ml-service running v1.2.0-lgb.
+Steps:
+1. Inspect the modal header (`Why This Forecast: <Product Name>`), subtitle (`Method: ... • Model: ...`), amber notice box, predicted sales box, and Top Contributing Factors list.
+2. Also inspect the raw JSON response of `GET /v1/forecasts/explain/<productId>` in DevTools Network tab (`baseValueKg`, `forecastedQtyKg`, `topFeatures`).
+Expected Result:
+- Header shows `Model: v1.2.0-lgb` and `Method: LightGBM TreeSHAP (log1p-to-kg proportional attribution)`.
+- Amber **Non-Causal Notice** clearly states TreeSHAP values are computed in `log1p` space, proportionally mapped to `kg` differences from baseline, and reflect statistical associations rather than real-world causation.
+- `Predicted Sales (<date>)` matches the product's Expected Sales (`kg`) in the table.
+- Top Contributing Factors (up to 8) are ranked by `|contributionKg|`, use readable English labels (from the 37 `FEATURE_LABELS`), show finite `Input value` and `+kg` (green) / `-kg` (red) badges, with zero `NaN` or `Infinity`.
+- NOTE on `baseValueKg`: `baseValueKg` is returned in the API JSON (`ExplainResponse`) and satisfies proportional additivity (`baseValueKg + sum(all 37 contributions) == forecastedQtyKg`), though the modal UI currently displays `Predicted Sales` and `Top Contributing Factors` without a separate `Base Value` row.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+================================================================================
+SECTION 10 — PREVIOUS FORECAST RUNS
+================================================================================
+
+Test Case ID: DF-HIST-01
+Feature: Previous Forecast Runs List, Ordering & Historical Model Distinction
+Test Scenario: Verify historical runs appear in chronological order with historical v1.0.0-lgb runs preserved alongside v1.2.0-lgb.
+Preconditions: At least 2 ForecastRun records exist in PostgreSQL (visible below Expected Vegetable Sales).
+Steps:
+1. Scroll down to "Previous Forecast Runs".
+2. Inspect the listed runs (ID prefix, `Forecast For`, `Model`, status badge, date).
+3. Confirm both `v1.2.0-lgb` and older `v1.0.0-lgb` runs are visible and distinguishable.
+4. Check if clicking a run opens details, or if operator/total kg/pagination controls exist.
+Expected Result:
+- "Previous Forecast Runs" displays up to 10 recent runs (`limit=10`), ordered newest first (`runDate` desc).
+- Each row shows truncated ID (`xxxxxxxx...`), `Forecast For: <date>`, `Model: <modelVersion>`, `COMPLETED` pill, and generation date (`startedAt`).
+- Historical `v1.0.0-lgb` runs are intact and never overwritten.
+- [NOT IMPLEMENTED]: Clicking a previous run row to open its per-product details, displaying operator name or total kg in history rows, and UI pagination buttons are not implemented (display is read-only summary rows, max 10).
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+================================================================================
+SECTION 11 — CROSS-FEATURE TESTING
+================================================================================
+
+Test Case ID: DF-E2E-01
+Feature: End-to-End Consistency Across Accuracy, Status, Table, Explain & History
+Test Scenario: Verify a newly triggered forecast updates AI Model Status, Expected Vegetable Sales, Why? modal, and Previous Forecast Runs consistently.
+Preconditions: Logged in as ADMIN on /forecasts with ml-service running v1.2.0-lgb.
+Steps:
+1. Select tomorrow's date and click "Run Day-Ahead Forecast".
+2. Verify Forecast Accuracy shows `Running v1.2.0-lgb` (`11.38%`, `2.252 kg`, `3.530 kg`).
+3. Verify AI Model Status shows `Active v1.2.0-lgb` and matches the selected date and total kg.
+4. Verify Expected Vegetable Sales row sum equals Expected Total Sales.
+5. Click "Why?" on any row and confirm `Predicted Sales` matches the table row and `Model: v1.2.0-lgb`.
+6. Scroll to Previous Forecast Runs and confirm the new `v1.2.0-lgb` run appears at the top.
+7. Refresh (`Ctrl+F5`) and verify all persisted data remains identical (no stale cache).
+Expected Result:
+- All 5 sections agree on date, `v1.2.0-lgb` model version, and kg quantities both before and after hard browser refresh.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+================================================================================
+SECTION 12 — SECURITY AND ROLE ACCESS
+================================================================================
+
+Test Case ID: DF-SEC-01
+Feature: Role-Based UI & Route Access Control (ADMIN vs WEIGHER vs CASHIER vs Unauthenticated)
+Test Scenario: Verify only ADMIN can access /forecasts and all `/v1/forecasts/*` API endpoints.
+Preconditions: Active ADMIN, WEIGHER, and CASHIER accounts exist.
+Steps:
+1. While logged out, open http://localhost:3000/forecasts in an incognito window.
+2. Log in as WEIGHER, inspect the sidebar, and manually navigate to http://localhost:3000/forecasts.
+3. Log in as CASHIER, inspect the sidebar, and manually navigate to http://localhost:3000/forecasts.
+4. In DevTools Console (while logged in as WEIGHER or CASHIER), test `fetch('http://localhost:4000/v1/forecasts/latest', { credentials: 'include' })` and `POST /v1/forecasts/run`.
+Expected Result:
+- Unauthenticated visit redirects to `/login`.
+- WEIGHER and CASHIER sidebars do NOT show "Demand Forecasts".
+- Direct URL access as WEIGHER or CASHIER triggers `403 Forbidden` from `@Roles(Role.ADMIN)` on `ForecastsController` and redirects to `/access-denied`.
+- Unauthenticated API calls without session cookie return `401 Unauthorized`.
+Actual Result: 
+Status: [NOT TESTED / PASS / FAIL / BLOCKED]
+Evidence / Screenshot:
+Notes:
+
+================================================================================
+TEST EXECUTION SUMMARY TABLE
+================================================================================
+Tester: ______________________   Date: ________________   Build/Model: v1.2.0-lgb
+
+| Test Case ID | Feature                                  | Status     | Notes / Bug ID |
+|--------------|------------------------------------------|------------|----------------|
+| DF-MTR-01    | Accuracy Metrics & v1.2.0-lgb Version    | NOT TESTED |                |
+| DF-MTR-02    | Technical Details Expand / Collapse      | NOT TESTED |                |
+| DF-MTR-03    | ML Service Unavailable Banner            | NOT TESTED |                |
+| DF-MTR-04    | Loading Skeleton State                   | NOT TESTED |                |
+| DF-WAPE-01   | WAPE Display & Aggregation               | NOT TESTED |                |
+| DF-WAPE-02   | WAPE Edge Cases / Date Filter Check      | NOT TESTED |                |
+| DF-MAE-01    | MAE Display & Unit Formatting            | NOT TESTED |                |
+| DF-MAE-02    | MAE Date-Range Filter Check              | NOT TESTED |                |
+| DF-RMSE-01   | RMSE Display & Baseline Comparison       | NOT TESTED |                |
+| DF-RMSE-02   | Large Error Outlier Table Check          | NOT TESTED |                |
+| DF-DATE-01   | Default Tomorrow Date                    | NOT TESTED |                |
+| DF-DATE-02   | Future Date Selection & Display          | NOT TESTED |                |
+| DF-DATE-03   | Past Date Behavior                       | NOT TESTED |                |
+| DF-RUN-01    | Run Day-Ahead Forecast E2E (v1.2.0-lgb)  | NOT TESTED |                |
+| DF-RUN-02    | Run Forecast When ML Service Down        | NOT TESTED |                |
+| DF-TBL-01    | Expected Vegetable Sales (15 Products)   | NOT TESTED |                |
+| DF-TBL-02    | Unmapped / Deactivated Products          | NOT TESTED |                |
+| DF-WHY-01    | Why? Button & Modal Lifecycle            | NOT TESTED |                |
+| DF-WHY-02    | Why? Button API Error Handling           | NOT TESTED |                |
+| DF-SHAP-01   | TreeSHAP Attribution & Non-Causal Notice | NOT TESTED |                |
+| DF-HIST-01   | Previous Forecast Runs & History Check   | NOT TESTED |                |
+| DF-E2E-01    | Cross-Feature Consistency & Refresh      | NOT TESTED |                |
+| DF-SEC-01    | Role Access Control (ADMIN Only)         | NOT TESTED |                |
+
+================================================================================
+DEFECT REPORT TEMPLATE
+================================================================================
+Bug ID            : BUG-DF-___
+Test Case ID      : DF-___-__
+Severity          : [Critical / High / Medium / Low]
+Steps to Reproduce:
+1.
+2.
+3.
+Expected Result   :
+Actual Result     :
+Screenshot        : [Attach filename or path]
+Root Cause        :
+Fix Status        : [Open / In Progress / Fixed / Verified]
+================================================================================

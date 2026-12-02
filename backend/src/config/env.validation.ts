@@ -45,6 +45,10 @@ export class EnvironmentVariables {
   @IsNotEmpty({ message: 'ML_SERVICE_KEY is required' })
   ML_SERVICE_KEY!: string;
 
+  @IsNumber()
+  @IsOptional()
+  ML_SERVICE_TIMEOUT_MS: number = 15000;
+
   @IsString()
   @IsOptional()
   OPENAI_API_KEY?: string;

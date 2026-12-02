@@ -14,8 +14,9 @@ from .config import (
 )
 from .features.pipeline import (
     FEATURE_COLUMNS,
-    extract_single_feature_vector,
+    extract_single_feature_vector_cached,
     load_raw_data,
+    prepare_reference_cache,
 )
 from .schemas import (
     ExplainResponse,
@@ -82,6 +83,7 @@ class ModelService:
         self.model = None
         self.metadata: Dict = {}
         self.raw_data: Dict[str, pd.DataFrame] = {}
+        self.reference_cache: Optional[Dict] = None
         self.residual_std: float = 3.53
         self.model_version: str = MODEL_VERSION
         self.target_transformation: str = "raw"
@@ -118,6 +120,7 @@ class ModelService:
             history_dir = DATA_COMBINED_DIR if DATA_COMBINED_DIR.exists() else DATA_SOURCE_DIR
             logger.info(f"Loading reference datasets from {history_dir}...")
             self.raw_data = load_raw_data(history_dir)
+            self.reference_cache = prepare_reference_cache(self.raw_data)
             self.is_loaded = self.model is not None
 
         except Exception as e:
@@ -135,17 +138,13 @@ class ModelService:
 
     def predict_one(self, req: PredictRequest) -> PredictResponse:
         """Generates a day-ahead point forecast and 95% confidence bounds."""
-        if not self.is_loaded or self.model is None:
+        if not self.is_loaded or self.model is None or self.reference_cache is None:
             raise RuntimeError("Model is not loaded")
 
-        features_df = extract_single_feature_vector(
+        features_df = extract_single_feature_vector_cached(
+            cache=self.reference_cache,
             product_id=req.productId,
             target_date_str=req.targetDate,
-            history_df=self.raw_data["daily_demand"],
-            products_df=self.raw_data["products"],
-            weather_df=self.raw_data["weather"],
-            market_df=self.raw_data["market_prices"],
-            holidays_df=self.raw_data["holidays"],
             selling_price=req.sellingPrice,
             is_promotion=req.isPromotion,
             temperature=req.temperature,
@@ -171,8 +170,49 @@ class ModelService:
         )
 
     def predict_batch(self, items: List[PredictRequest]) -> List[PredictResponse]:
-        """Processes multiple prediction requests."""
-        return [self.predict_one(req) for req in items]
+        """
+        Processes multiple prediction requests in a single vectorized LightGBM batch call,
+        reusing the pre-parsed reference cache across all items.
+        """
+        if not self.is_loaded or self.model is None or self.reference_cache is None:
+            raise RuntimeError("Model is not loaded")
+        if not items:
+            return []
+
+        frames = [
+            extract_single_feature_vector_cached(
+                cache=self.reference_cache,
+                product_id=req.productId,
+                target_date_str=req.targetDate,
+                selling_price=req.sellingPrice,
+                is_promotion=req.isPromotion,
+                temperature=req.temperature,
+                rainfall=req.rainfall,
+                humidity=req.humidity,
+            )
+            for req in items
+        ]
+        batch_df = pd.concat(frames, ignore_index=True)
+        raw_preds = self.model.predict(batch_df)
+
+        margin = 1.96 * self.residual_std
+        responses: List[PredictResponse] = []
+        for req, raw_val in zip(items, raw_preds):
+            forecasted_qty = round(self._inverse_transform(float(raw_val)), 3)
+            lower_bound = round(max(0.0, forecasted_qty - margin), 3)
+            upper_bound = round(forecasted_qty + margin, 3)
+            responses.append(
+                PredictResponse(
+                    productId=req.productId,
+                    targetDate=req.targetDate,
+                    forecastedQtyKg=forecasted_qty,
+                    lowerBoundKg=lower_bound,
+                    upperBoundKg=upper_bound,
+                    confidence=0.95,
+                    modelVersion=self.model_version,
+                )
+            )
+        return responses
 
     def explain_one(self, req: PredictRequest, top_n: int = 8) -> ExplainResponse:
         """
@@ -180,17 +220,13 @@ class ModelService:
         For log1p-trained models, log-space SHAP attributions are proportionally mapped
         to exact kg differences from the baseline (preserving additivity and direction).
         """
-        if not self.is_loaded or self.model is None:
+        if not self.is_loaded or self.model is None or self.reference_cache is None:
             raise RuntimeError("Model is not loaded")
 
-        features_df = extract_single_feature_vector(
+        features_df = extract_single_feature_vector_cached(
+            cache=self.reference_cache,
             product_id=req.productId,
             target_date_str=req.targetDate,
-            history_df=self.raw_data["daily_demand"],
-            products_df=self.raw_data["products"],
-            weather_df=self.raw_data["weather"],
-            market_df=self.raw_data["market_prices"],
-            holidays_df=self.raw_data["holidays"],
             selling_price=req.sellingPrice,
             is_promotion=req.isPromotion,
             temperature=req.temperature,

@@ -1,4 +1,10 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  GatewayTimeoutException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   MLBatchPredictResponse,
@@ -14,20 +20,62 @@ export class MLClientService {
   private readonly logger = new Logger(MLClientService.name);
   private readonly mlServiceUrl: string;
   private readonly mlServiceKey: string;
-  private readonly timeoutMs = 4000;
+  private readonly timeoutMs: number;
 
   constructor(private readonly configService: ConfigService) {
     this.mlServiceUrl = this.configService.get<string>('ML_SERVICE_URL', 'http://localhost:8000');
     this.mlServiceKey = this.configService.get<string>('ML_SERVICE_KEY', 'CHANGE_ME_INTERNAL_ML_SECRET_KEY');
+    const configuredTimeout = Number(this.configService.get<number>('ML_SERVICE_TIMEOUT_MS', 15000));
+    this.timeoutMs = Number.isFinite(configuredTimeout) && configuredTimeout >= 1000 ? configuredTimeout : 15000;
+  }
+
+  private mapFetchError(err: any, operation: string): never {
+    if (err instanceof GatewayTimeoutException || err instanceof ServiceUnavailableException || err instanceof BadGatewayException) {
+      throw err;
+    }
+    if (err?.name === 'AbortError') {
+      this.logger.error(`ML service ${operation} timed out after ${this.timeoutMs} ms`);
+      throw new GatewayTimeoutException(
+        `ML ${operation} timed out after ${this.timeoutMs} ms. Please try again.`,
+      );
+    }
+    this.logger.error(`ML service ${operation} unavailable: ${err?.message || 'connection error'}`);
+    throw new ServiceUnavailableException(
+      `ML service is currently unavailable for ${operation}. Ensure ml-service is running on ${this.mlServiceUrl}.`,
+    );
+  }
+
+  private validatePredictItem(item: unknown, index: number): MLPredictResponse {
+    const obj = item as Partial<MLPredictResponse> | null;
+    if (
+      !obj ||
+      typeof obj.forecastedQtyKg !== 'number' ||
+      !Number.isFinite(obj.forecastedQtyKg) ||
+      obj.forecastedQtyKg < 0 ||
+      typeof obj.lowerBoundKg !== 'number' ||
+      !Number.isFinite(obj.lowerBoundKg) ||
+      obj.lowerBoundKg < 0 ||
+      typeof obj.upperBoundKg !== 'number' ||
+      !Number.isFinite(obj.upperBoundKg) ||
+      typeof obj.modelVersion !== 'string' ||
+      !obj.modelVersion ||
+      obj.modelVersion === 'fallback-heuristic'
+    ) {
+      throw new BadGatewayException(
+        `ML service returned an invalid prediction item at index ${index}.`,
+      );
+    }
+    return obj as MLPredictResponse;
   }
 
   /**
    * Generates a day-ahead forecast for a single product.
-   * Gracefully falls back to heuristic prediction if ML service is unreachable.
+   * Explicitly fails on timeout, unavailability, or invalid payload (no silent fake predictions).
    */
   async predictSingle(request: MLPredictRequest): Promise<MLPredictResponse> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const startedAt = Date.now();
 
     try {
       const res = await fetch(`${this.mlServiceUrl}/v1/predict`, {
@@ -41,15 +89,20 @@ export class MLClientService {
       });
 
       if (!res.ok) {
-        throw new Error(`ML Service responded with HTTP ${res.status}`);
+        const msg = `ML Service /v1/predict responded with HTTP ${res.status}`;
+        this.logger.error(msg);
+        throw res.status >= 500
+          ? new BadGatewayException(msg)
+          : new ServiceUnavailableException(msg);
       }
 
-      return (await res.json()) as MLPredictResponse;
-    } catch (err: any) {
-      this.logger.warn(
-        `ML service call failed (${err?.message || 'timeout'}). Triggering heuristic fallback (NFR-005).`,
+      const data = this.validatePredictItem(await res.json(), 0);
+      this.logger.log(
+        `ML predictSingle completed in ${Date.now() - startedAt} ms (modelVersion=${data.modelVersion}, productId=${data.productId})`,
       );
-      return this.heuristicFallbackSingle(request);
+      return data;
+    } catch (err: any) {
+      this.mapFetchError(err, 'single prediction');
     } finally {
       clearTimeout(timer);
     }
@@ -57,10 +110,12 @@ export class MLClientService {
 
   /**
    * Generates batch day-ahead forecasts for multiple produce items.
+   * Explicitly fails on timeout, unavailability, or invalid payload (no silent 15 kg heuristic fallback).
    */
   async predictBatch(requests: MLPredictRequest[]): Promise<MLBatchPredictResponse> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const startedAt = Date.now();
 
     try {
       const res = await fetch(`${this.mlServiceUrl}/v1/predict/batch`, {
@@ -74,20 +129,40 @@ export class MLClientService {
       });
 
       if (!res.ok) {
-        throw new Error(`ML Service responded with HTTP ${res.status}`);
+        const msg = `ML Service /v1/predict/batch responded with HTTP ${res.status}`;
+        this.logger.error(msg);
+        throw res.status >= 500
+          ? new BadGatewayException(msg)
+          : new ServiceUnavailableException(msg);
       }
 
-      return (await res.json()) as MLBatchPredictResponse;
-    } catch (err: any) {
-      this.logger.warn(
-        `ML batch service call failed (${err?.message || 'timeout'}). Triggering heuristic batch fallback.`,
+      const data = (await res.json()) as Partial<MLBatchPredictResponse> | null;
+      if (
+        !data ||
+        !Array.isArray(data.items) ||
+        data.items.length !== requests.length ||
+        typeof data.modelVersion !== 'string' ||
+        !data.modelVersion ||
+        data.modelVersion === 'fallback-heuristic'
+      ) {
+        throw new BadGatewayException(
+          `ML service returned an invalid batch prediction response (expected ${requests.length} items).`,
+        );
+      }
+
+      const validatedItems = data.items.map((item, idx) => this.validatePredictItem(item, idx));
+      const durationMs = Date.now() - startedAt;
+      this.logger.log(
+        `ML predictBatch completed in ${durationMs} ms (modelVersion=${data.modelVersion}, count=${validatedItems.length})`,
       );
-      const items = requests.map((req) => this.heuristicFallbackSingle(req));
+
       return {
-        items,
-        modelVersion: 'fallback-heuristic',
-        count: items.length,
+        items: validatedItems,
+        modelVersion: data.modelVersion,
+        count: validatedItems.length,
       };
+    } catch (err: any) {
+      this.mapFetchError(err, 'batch prediction');
     } finally {
       clearTimeout(timer);
     }
@@ -231,7 +306,7 @@ export class MLClientService {
         const data = await res.json();
         return {
           status: data.status || 'healthy',
-          modelVersion: data.modelVersion || 'v1.0.0-lgb',
+          modelVersion: data.modelVersion || 'unknown',
           reachable: true,
         };
       }
@@ -241,21 +316,5 @@ export class MLClientService {
     } finally {
       clearTimeout(timer);
     }
-  }
-
-  /**
-   * Heuristic fallback ensuring store operations never halt even if ML microservice is offline (NFR-005).
-   */
-  private heuristicFallbackSingle(request: MLPredictRequest): MLPredictResponse {
-    const baselineQty = 15.0; // Reasonable vegetable daily default
-    return {
-      productId: request.productId,
-      targetDate: request.targetDate,
-      forecastedQtyKg: baselineQty,
-      lowerBoundKg: Math.max(0, baselineQty - 5.0),
-      upperBoundKg: baselineQty + 5.0,
-      confidence: 0.85,
-      modelVersion: 'fallback-heuristic',
-    };
   }
 }
