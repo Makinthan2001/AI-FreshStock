@@ -106,7 +106,12 @@ export default function ReplenishmentPage() {
     setSuccessBanner(null);
     try {
       const res = await generateRecommendations({ reviewPeriodDays: 1 });
-      setSuccessBanner(`Successfully generated ${res.count} replenishment recommendations!`);
+      setFilterStatus('ALL');
+      setSuccessBanner(
+        res.supersededCount && res.supersededCount > 0
+          ? `Successfully generated ${res.count} replenishment recommendations (superseded ${res.supersededCount} previous pending).`
+          : `Successfully generated ${res.count} replenishment recommendations!`,
+      );
       await fetchData();
     } catch (err: any) {
       setError(err?.message || 'Failed to generate recommendations');
@@ -157,19 +162,24 @@ export default function ReplenishmentPage() {
     return r.status === filterStatus;
   });
 
-  // Calculate summary metrics
-  const totalRecommendedKg = recommendations.reduce(
+  // Calculate summary metrics over the active actionable recommendation set (PENDING + APPROVED)
+  const activeRecommendations = recommendations.filter(
+    (r) => r.status === 'PENDING' || r.status === 'APPROVED',
+  );
+  const totalRecommendedKg = activeRecommendations.reduce(
     (acc, r) => acc + (Number(r.recommendedQtyKg) || 0),
     0,
   );
-  const totalEstimatedCost = recommendations.reduce(
+  const totalEstimatedCost = activeRecommendations.reduce(
     (acc, r) => acc + (Number(r.estimatedCostLkr) || 0),
     0,
   );
-  const atRiskCount = recommendations.filter(
-    (r) => (r.riskFlags && r.riskFlags.length > 0) || (r.formulaInputsJson?.E || 0) > 0,
-  ).length;
-  const readyCount = recommendations.filter((r) => r.status === 'PENDING' || r.status === 'APPROVED').length;
+  const atRiskCount = new Set(
+    activeRecommendations
+      .filter((r) => (r.riskFlags && r.riskFlags.length > 0) || (r.formulaInputsJson?.E || 0) > 0)
+      .map((r) => r.productId),
+  ).size;
+  const readyCount = activeRecommendations.length;
 
   return (
     <div className="space-y-6">
@@ -282,10 +292,10 @@ export default function ReplenishmentPage() {
             <span className="text-2xl font-bold tracking-tight text-foreground">
               {atRiskCount}
             </span>
-            <span className="text-xs text-muted-foreground font-medium">products</span>
+            <span className="text-xs text-muted-foreground font-medium">unique products</span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Existing batches at risk of expiring before expected sale.
+            Distinct products with stock at risk of expiring before expected sale.
           </p>
         </div>
 
@@ -299,7 +309,7 @@ export default function ReplenishmentPage() {
             <span className="text-2xl font-bold tracking-tight text-foreground">
               {readyCount}
             </span>
-            <span className="text-xs text-muted-foreground font-medium">pending / approved</span>
+            <span className="text-xs text-muted-foreground font-medium">recommendations</span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             Ready to be 1-click converted into draft purchase orders.
@@ -346,33 +356,42 @@ export default function ReplenishmentPage() {
             <span className="text-sm">Loading replenishment recommendations...</span>
           </div>
         ) : filteredRecommendations.length === 0 ? (
-          <EmptyState
-            icon={<Boxes className="w-7 h-7" />}
-            title="No replenishment recommendations found"
-            description="Click 'Generate Recommendations' to compute shelf-life-aware purchase quantities based on the latest AI sales forecast."
-            actionLabel="Generate Now"
-            onAction={handleGenerate}
-          />
+          recommendations.length > 0 ? (
+            <EmptyState
+              icon={<Boxes className="w-7 h-7" />}
+              title="No recommendations match this status"
+              description={`There are ${recommendations.length} recommendations in other statuses, but none match "${filterStatus}".`}
+              actionLabel="Show All Recommendations"
+              onAction={() => setFilterStatus('ALL')}
+            />
+          ) : (
+            <EmptyState
+              icon={<Boxes className="w-7 h-7" />}
+              title="No replenishment recommendations found"
+              description="Click 'Generate Recommendations' to compute shelf-life-aware purchase quantities based on the latest AI sales forecast."
+              actionLabel="Generate Now"
+              onAction={handleGenerate}
+            />
+          )
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground border-b border-border/80 font-medium">
+              <thead className="bg-muted/50 text-[10px] uppercase tracking-wider text-muted-foreground border-b border-border/80 font-semibold">
                 <tr>
-                  <th className="py-3 px-4">Vegetable Product</th>
-                  <th className="py-3 px-4">Current Stock</th>
-                  <th className="py-3 px-4">At-Risk Stock</th>
-                  <th className="py-3 px-4">Lead Time</th>
-                  <th className="py-3 px-4">Forecast Demand</th>
-                  <th className="py-3 px-4">Recommended Order</th>
-                  <th className="py-3 px-4">Estimated Cost</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-2.5 px-2.5 text-left">Vegetable Product</th>
+                  <th className="py-2.5 px-2.5 text-right">Current Stock</th>
+                  <th className="py-2.5 px-2.5 text-right">At-Risk Stock</th>
+                  <th className="py-2.5 px-2.5 text-right">Lead Time</th>
+                  <th className="py-2.5 px-2.5 text-right">Forecast Demand</th>
+                  <th className="py-2.5 px-2.5 text-right">Recommended Order</th>
+                  <th className="py-2.5 px-2.5 text-right">Estimated Cost</th>
+                  <th className="py-2.5 px-2.5 text-center">Status</th>
+                  <th className="py-2.5 px-2.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
                 {filteredRecommendations.map((rec) => {
                   const inputs = rec.formulaInputsJson || {};
-                  const isRisk = rec.riskFlags && rec.riskFlags.length > 0;
                   const isExpiring = (inputs.E || 0) > 0;
 
                   return (
@@ -381,31 +400,29 @@ export default function ReplenishmentPage() {
                       className="hover:bg-muted/30 transition-colors group"
                     >
                       {/* Product details */}
-                      <td className="py-3 px-4">
+                      <td className="py-2.5 px-2.5">
                         <div className="font-medium text-foreground">{rec.product.name}</div>
-                        <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
-                          <span className="font-mono text-[11px]">{rec.product.sku}</span>
+                        <div className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-x-1 gap-y-0.5 mt-0.5">
+                          <span className="font-mono whitespace-nowrap">{rec.product.sku}</span>
                           <span>•</span>
-                          <span>{rec.product.category?.name || 'Produce'}</span>
-                          <span>•</span>
-                          <span>Shelf life: {rec.product.shelfLifeDays || 7}d</span>
+                          <span className="whitespace-nowrap">SL: {rec.product.shelfLifeDays || 7}d</span>
                         </div>
                       </td>
 
                       {/* Current Stock */}
-                      <td className="py-3 px-4">
-                        <div className="font-mono text-foreground font-medium">
+                      <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
+                        <div className="font-mono text-xs text-foreground font-medium">
                           {Number(rec.currentStockKg).toFixed(2)} kg
                         </div>
-                        <div className="text-[11px] text-muted-foreground">
-                          Usable: {inputs.U !== undefined ? inputs.U.toFixed(2) : Number(rec.currentStockKg).toFixed(2)} kg
+                        <div className="text-[10px] text-muted-foreground">
+                          Usable: {inputs.U !== undefined ? inputs.U.toFixed(2) : Number(rec.currentStockKg).toFixed(2)}
                         </div>
                       </td>
 
                       {/* At-Risk Stock */}
-                      <td className="py-3 px-4">
+                      <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
                         {isExpiring ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded-md">
                             <AlertTriangle className="h-3 w-3 shrink-0" />
                             {inputs.E.toFixed(2)} kg
                           </span>
@@ -415,37 +432,36 @@ export default function ReplenishmentPage() {
                       </td>
 
                       {/* Lead Time */}
-                      <td className="py-3 px-4 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">{rec.leadTimeDays}</span> day
-                        {rec.leadTimeDays > 1 ? 's' : ''}
+                      <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground">{rec.leadTimeDays}</span>d
                       </td>
 
                       {/* Forecast Demand */}
-                      <td className="py-3 px-4 font-mono text-xs text-foreground font-medium">
+                      <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums font-mono text-xs text-foreground font-medium">
                         {inputs.F !== undefined ? inputs.F.toFixed(2) : '-'} kg
                       </td>
 
                       {/* Recommended Order */}
-                      <td className="py-3 px-4">
-                        <span className={`font-mono font-bold text-sm ${Number(rec.recommendedQtyKg) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+                      <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
+                        <span className={`font-mono font-bold text-xs sm:text-sm ${Number(rec.recommendedQtyKg) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
                           {Number(rec.recommendedQtyKg).toFixed(2)} kg
                         </span>
                         {inputs.R_raw !== undefined && inputs.R_raw > inputs.R_shelf && (
                           <div className="text-[10px] text-amber-600 dark:text-amber-400">
-                            Capped by shelf life
+                            Capped
                           </div>
                         )}
                       </td>
 
                       {/* Estimated Cost */}
-                      <td className="py-3 px-4 font-mono text-xs text-foreground">
+                      <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums font-mono text-xs text-foreground">
                         LKR {(rec.estimatedCostLkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
 
                       {/* Status */}
-                      <td className="py-3 px-4">
+                      <td className="py-2.5 px-2.5 text-center whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${
                             rec.status === 'ORDERED'
                               ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300'
                               : rec.status === 'APPROVED'
@@ -462,41 +478,41 @@ export default function ReplenishmentPage() {
                             : rec.status}
                         </span>
                         {rec.approvedPo && (
-                          <div className="text-[10px] text-blue-600 font-mono mt-0.5">
+                          <div className="text-[10px] text-blue-600 font-mono mt-0.5 whitespace-nowrap">
                             {rec.approvedPo.poNumber}
                           </div>
                         )}
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3 px-4 text-right space-x-1">
-                        {/* Formula Details */}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setSelectedForDetails(rec)}
-                          title="View Mathematical Formula Breakdown"
-                          className="h-8 px-2 text-xs"
-                        >
-                          <FileText className="h-3.5 w-3.5 mr-1" />
-                          Formula
-                        </Button>
-
-                        {/* Convert to PO */}
-                        {rec.status !== 'ORDERED' && Number(rec.recommendedQtyKg) > 0 && (
+                      <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1">
                           <Button
+                            variant="ghost"
                             size="sm"
-                            onClick={() => {
-                              setSelectedForPo(rec);
-                              setOrderQtyOverride(Number(rec.recommendedQtyKg));
-                              setSelectedSupplierId(suppliers[0]?.id || '');
-                            }}
-                            className="h-8 px-2.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                            onClick={() => setSelectedForDetails(rec)}
+                            title="View Mathematical Formula Breakdown"
+                            className="h-7 px-2 text-xs"
                           >
-                            <ShoppingCart className="h-3.5 w-3.5 mr-1" />
-                            Create PO
+                            <FileText className="h-3.5 w-3.5 mr-1" />
+                            Formula
                           </Button>
-                        )}
+
+                          {rec.status !== 'ORDERED' && Number(rec.recommendedQtyKg) > 0 && (
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                setSelectedForPo(rec);
+                                setOrderQtyOverride(Number(rec.recommendedQtyKg));
+                                setSelectedSupplierId(suppliers[0]?.id || '');
+                              }}
+                              className="h-7 px-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                            >
+                              <ShoppingCart className="h-3.5 w-3.5 mr-1" />
+                              Create PO
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -529,20 +545,58 @@ export default function ReplenishmentPage() {
               </button>
             </div>
 
+            {/* Forecast Method & Anchor Banner */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/30 px-3.5 py-2.5 text-xs">
+              <div>
+                <span className="text-muted-foreground">Anchor Date: </span>
+                <span className="font-mono font-medium text-foreground">
+                  {selectedForDetails.formulaInputsJson?.forecastAnchorDate || 'N/A'}
+                </span>
+                {selectedForDetails.formulaInputsJson?.forecastRunDate && (
+                  <span className="text-muted-foreground ml-2">
+                    • Source Run:{' '}
+                    <span className="font-mono text-foreground">
+                      {selectedForDetails.formulaInputsJson.forecastRunDate}
+                    </span>
+                  </span>
+                )}
+                <span className="text-muted-foreground ml-2">
+                  • Horizon (H): <strong className="text-foreground">{selectedForDetails.formulaInputsJson?.H ?? '-'} days</strong>
+                </span>
+              </div>
+              <span
+                className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded ${
+                  selectedForDetails.formulaInputsJson?.forecastMethod === 'MULTI_DAY'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {selectedForDetails.formulaInputsJson?.forecastMethod || 'SINGLE_DAY'}
+              </span>
+            </div>
+
+            {selectedForDetails.formulaInputsJson?.fallbackReason && (
+              <div className="rounded-md border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900">
+                <strong>Fallback Reason:</strong> {selectedForDetails.formulaInputsJson.fallbackReason}
+              </div>
+            )}
+
             {/* Math Formula Card */}
             <div className="bg-muted/40 p-3.5 rounded-lg border border-border/60 text-xs font-mono space-y-1.5">
               <div className="text-muted-foreground font-semibold uppercase text-[10px] tracking-wider mb-1">
                 Deterministic Governing Formulas
               </div>
-              <div>R_raw = max(0, Forecast(F) + SafetyStock(SS) - UsableStock(U) - Incoming(I))</div>
-              <div>S_max = max(0, SellableDemandBeforeExpiry - RemainingStock)</div>
-              <div>R_final = min(R_raw, S_max) [adjusted for MOQ and Budget]</div>
+              <div>R_raw = max(0, F + SS - U - I) = {selectedForDetails.formulaInputsJson?.R_raw?.toFixed(3) ?? '-'} kg</div>
+              <div>
+                S_max = max(0, SellableWindow(L..L+SL-1: {selectedForDetails.formulaInputsJson?.sellableDemandBeforeExpiry?.toFixed(2) ?? '-'}) - StockAtArrival({selectedForDetails.formulaInputsJson?.survivingStock?.toFixed(2) ?? '0.00'})) = {selectedForDetails.formulaInputsJson?.S_max?.toFixed(3) ?? '-'} kg
+              </div>
+              <div>R_final = min(R_raw, S_max) = {selectedForDetails.formulaInputsJson?.R_final?.toFixed(3) ?? '-'} kg</div>
             </div>
 
             {/* Inputs breakdown grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
               <div className="p-2.5 rounded-md bg-muted/20 border border-border/60">
-                <span className="text-muted-foreground text-[11px] block">Forecast Demand (F)</span>
+                <span className="text-muted-foreground text-[11px] block">Horizon Demand (F)</span>
                 <span className="font-bold text-sm font-mono text-foreground">
                   {selectedForDetails.formulaInputsJson?.F?.toFixed(2) ?? '-'} kg
                 </span>
@@ -560,24 +614,49 @@ export default function ReplenishmentPage() {
                 </span>
               </div>
               <div className="p-2.5 rounded-md bg-muted/20 border border-border/60">
+                <span className="text-muted-foreground text-[11px] block">Incoming (I)</span>
+                <span className="font-bold text-sm font-mono text-foreground">
+                  {selectedForDetails.formulaInputsJson?.I?.toFixed(2) ?? '0.00'} kg
+                </span>
+                {selectedForDetails.formulaInputsJson?.incomingExpectedArrivalNote && (
+                  <span className="text-[10px] text-muted-foreground block mt-0.5">
+                    {selectedForDetails.formulaInputsJson.incomingExpectedArrivalNote}
+                  </span>
+                )}
+              </div>
+              <div className="p-2.5 rounded-md bg-muted/20 border border-border/60">
                 <span className="text-muted-foreground text-[11px] block">Safety Stock (SS)</span>
                 <span className="font-bold text-sm font-mono text-foreground">
                   {selectedForDetails.formulaInputsJson?.SS?.toFixed(2) ?? '-'} kg
                 </span>
               </div>
               <div className="p-2.5 rounded-md bg-muted/20 border border-border/60">
-                <span className="text-muted-foreground text-[11px] block">Lead Time (L)</span>
+                <span className="text-muted-foreground text-[11px] block">Lead Time / Shelf Life</span>
                 <span className="font-bold text-sm font-mono text-foreground">
-                  {selectedForDetails.formulaInputsJson?.L ?? '-'} days
-                </span>
-              </div>
-              <div className="p-2.5 rounded-md bg-muted/20 border border-border/60">
-                <span className="text-muted-foreground text-[11px] block">Shelf Life (SL)</span>
-                <span className="font-bold text-sm font-mono text-foreground">
-                  {selectedForDetails.formulaInputsJson?.SL ?? '-'} days
+                  {selectedForDetails.formulaInputsJson?.L ?? '-'}d / {selectedForDetails.formulaInputsJson?.SL ?? '-'}d
                 </span>
               </div>
             </div>
+
+            {/* Daily Forecasts Used */}
+            {selectedForDetails.formulaInputsJson?.dailyForecasts &&
+              selectedForDetails.formulaInputsJson.dailyForecasts.length > 0 && (
+                <div className="rounded-lg border border-border/60 bg-background p-3 space-y-1.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Daily Forecasts Used ({selectedForDetails.formulaInputsJson.dailyForecasts.length} days)
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedForDetails.formulaInputsJson.dailyForecasts.map((df) => (
+                      <span
+                        key={df.date}
+                        className="font-mono text-[11px] px-2 py-0.5 rounded bg-muted/50 border border-border/60 text-foreground"
+                      >
+                        {df.date}: <strong>{df.qtyKg.toFixed(2)} kg</strong>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
             {/* Plain English explanation */}
             <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 p-3.5 rounded-lg text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">

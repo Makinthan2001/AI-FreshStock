@@ -23,10 +23,18 @@ export interface ReplenishmentRecommendation {
     R_raw: number;
     S_max: number;
     R_shelf: number;
+    sellableDemandBeforeExpiry?: number;
+    survivingStock?: number;
     MOQ?: number;
     budgetCapLkr?: number;
     unitCost?: number;
     R_final: number;
+    forecastMethod?: 'MULTI_DAY' | 'FALLBACK_SINGLE_DAY_SCALED';
+    forecastAnchorDate?: string;
+    forecastRunDate?: string;
+    fallbackReason?: string;
+    dailyForecasts?: Array<{ date: string; qtyKg: number }>;
+    incomingExpectedArrivalNote?: string;
     riskFlags: string[];
     explanation: string;
   };
@@ -98,6 +106,8 @@ export async function generateRecommendations(params?: GenerateRecommendationsPa
   return apiClient<{
     success: boolean;
     count: number;
+    supersededCount?: number;
+    skippedApprovedCount?: number;
     forecastRunId: string | null;
     recommendations: ReplenishmentRecommendation[];
   }>('/replenishment/generate', {
