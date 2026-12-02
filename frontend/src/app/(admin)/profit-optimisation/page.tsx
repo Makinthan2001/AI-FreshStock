@@ -20,6 +20,8 @@ import {
   Sliders,
   ShieldCheck,
   CheckCircle,
+  ChevronDown,
+  ChevronUp,
   X,
   Boxes,
 } from 'lucide-react';
@@ -63,6 +65,7 @@ export default function ProfitOptimisationPage() {
   const [simulation, setSimulation] = useState<SimulationResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
+  const [showAboutSimulation, setShowAboutSimulation] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Simulation Controls
@@ -203,7 +206,6 @@ export default function ProfitOptimisationPage() {
       {/* Page Header */}
       <PageHeader
         title="Profit Optimisation & Strategy Simulator"
-        description="Simulate and compare traditional static reorder rules against AI FreshStock shelf-life-aware policies with gross profit, spoilage reduction, and stockout metrics."
         breadcrumbs={[
           { label: 'Dashboard', href: '/dashboard' },
           { label: 'Profit Optimisation' },
@@ -234,21 +236,6 @@ export default function ProfitOptimisationPage() {
       />
 
       {/* MANDATORY SIMULATION DISCLAIMER BANNER */}
-      <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/40 p-4 shadow-xs">
-        <div className="flex items-start gap-3">
-          <ShieldAlert className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div className="space-y-1 text-xs text-amber-900 dark:text-amber-200">
-            <span className="font-bold uppercase tracking-wider text-[11px] block text-amber-800 dark:text-amber-300">
-              ⚠️ Simulated Scenario Analysis (Pure Deterministic Modeling)
-            </span>
-            <p className="leading-relaxed">
-              All metrics on this page are <strong>strictly simulated mathematical comparisons</strong> evaluated across canonical historical demand data.
-              They do <strong>not</strong> claim or guarantee realized real-world profits. Revenue, purchase costs, and estimated gross profits are reported separately to ensure transparent accounting.
-            </p>
-          </div>
-        </div>
-      </div>
-
       {error && (
         <div className="flex items-center justify-between rounded-lg bg-destructive/10 border border-destructive/20 p-4 text-destructive text-sm">
           <div className="flex items-center gap-2">
@@ -723,50 +710,71 @@ export default function ProfitOptimisationPage() {
             </div>
           </div>
 
-          {/* Transparent Simulation Methodology & Assumptions Card (Section 12.2) */}
-          <div className="rounded-xl border border-border/80 bg-card p-5 shadow-xs space-y-3">
-            <h3 className="font-semibold text-sm text-foreground flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              Transparent Simulation Methodology & Rules
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-muted-foreground leading-relaxed">
-              <div className="space-y-1.5 p-3 rounded-lg bg-muted/20 border border-border/60">
-                <span className="font-semibold text-foreground block">
-                  1. Identical Demand Series & FEFO Order
+          {/* About This Simulation (Collapsed by Default) */}
+          <div className="rounded-lg border border-blue-200/80 bg-white dark:bg-card shadow-xs overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowAboutSimulation((prev) => !prev)}
+              aria-expanded={showAboutSimulation}
+              className="w-full flex items-center justify-between px-4 py-2.5 text-left hover:bg-blue-50/40 dark:hover:bg-muted/30 transition-colors"
+            >
+              <span className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-foreground">
+                <Info className="h-4 w-4 text-blue-600 shrink-0" />
+                About This Simulation
+                <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide bg-blue-50 text-blue-700 border border-blue-200">
+                  SIMULATED
                 </span>
-                <p>
-                  All 4 policies are evaluated day-by-day across the exact same historical vegetable sales time-series.
-                  Every strategy satisfies customer sales using First-Expired, First-Out (FEFO) batch allocation.
-                </p>
+              </span>
+              {showAboutSimulation ? (
+                <ChevronUp className="h-4 w-4 text-blue-600 shrink-0" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-blue-600 shrink-0" />
+              )}
+            </button>
+
+            {showAboutSimulation && (
+              <div className="px-4 pb-3.5 pt-2.5 border-t border-blue-100 dark:border-border grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div className="p-2.5 rounded-md bg-blue-50/40 dark:bg-muted/20 border border-blue-100 dark:border-border/60 space-y-0.5">
+                  <div className="font-semibold text-foreground flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                    1. Same Demand Data
+                  </div>
+                  <p className="text-muted-foreground leading-snug">
+                    All four strategies use the same historical sales data for a fair comparison.
+                  </p>
+                </div>
+
+                <div className="p-2.5 rounded-md bg-blue-50/40 dark:bg-muted/20 border border-blue-100 dark:border-border/60 space-y-0.5">
+                  <div className="font-semibold text-foreground flex items-center gap-1.5">
+                    <Boxes className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                    2. Expiry-Based Selling
+                  </div>
+                  <p className="text-muted-foreground leading-snug">
+                    Vegetables are sold using FEFO (earliest expiry first).
+                  </p>
+                </div>
+
+                <div className="p-2.5 rounded-md bg-blue-50/40 dark:bg-muted/20 border border-blue-100 dark:border-border/60 space-y-0.5">
+                  <div className="font-semibold text-foreground flex items-center gap-1.5">
+                    <DollarSign className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                    3. Profit Calculation
+                  </div>
+                  <p className="text-muted-foreground leading-snug">
+                    Estimated profit considers sales revenue, product cost, and food wastage.
+                  </p>
+                </div>
+
+                <div className="p-2.5 rounded-md bg-blue-50/40 dark:bg-muted/20 border border-blue-100 dark:border-border/60 space-y-0.5">
+                  <div className="font-semibold text-foreground flex items-center gap-1.5">
+                    <Info className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                    4. Estimated Results
+                  </div>
+                  <p className="text-muted-foreground leading-snug">
+                    Actual business results may differ from these simulated estimates.
+                  </p>
+                </div>
               </div>
-              <div className="space-y-1.5 p-3 rounded-lg bg-muted/20 border border-border/60">
-                <span className="font-semibold text-foreground block">
-                  2. Objective Accounting Distinction
-                </span>
-                <p>
-                  Revenue is units sold × selling price. Wastage cost is units expired × batch unit cost.
-                  Gross profit is calculated as <em>Revenue − Cost of Goods Sold − Spoilage Cost</em>, avoiding double-counting of ending inventory.
-                </p>
-              </div>
-              <div className="space-y-1.5 p-3 rounded-lg bg-muted/20 border border-border/60">
-                <span className="font-semibold text-foreground block">
-                  3. Deterministic Execution
-                </span>
-                <p>
-                  Calculations contain zero stochastic random seeds. Re-running the simulation with identical parameters
-                  yields exact byte-for-byte identical results every time.
-                </p>
-              </div>
-              <div className="space-y-1.5 p-3 rounded-lg bg-muted/20 border border-border/60">
-                <span className="font-semibold text-foreground block">
-                  4. Regulatory Disclaimer
-                </span>
-                <p>
-                  Simulation results depend on dataset assumptions and do not constitute a guarantee of real-world profit.
-                  AI FreshStock clearly labels all comparative outputs as <strong>SIMULATED</strong>.
-                </p>
-              </div>
-            </div>
+            )}
           </div>
         </>
       )}

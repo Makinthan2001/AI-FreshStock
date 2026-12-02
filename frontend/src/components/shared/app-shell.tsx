@@ -362,13 +362,6 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
             {children}
           </main>
-
-          <footer className="border-t border-[#E2E8F0] py-3 px-6 text-xs text-[#64748B] flex flex-col sm:flex-row items-center justify-between gap-2 bg-white shrink-0 mt-auto">
-            <div>AI FreshStock • Fresh Vegetable Retail Management</div>
-            <div className="text-[11px] font-medium text-[#166534]">
-              Server-Authoritative POS &amp; FEFO Inventory
-            </div>
-          </footer>
         </div>
       </div>
     </div>

@@ -1,19 +1,15 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { PageHeader } from '@/components/shared/page-header';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  Bot,
-  Send,
-  ShieldCheck,
   AlertTriangle,
-  Sparkles,
-  Lock,
-  RefreshCw,
+  Bot,
   CheckCircle2,
   Info,
+  Loader2,
+  Lock,
+  Send,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   askAssistant,
   AssistantAnswerResponse,
@@ -21,45 +17,31 @@ import {
   AssistantStatusResponse,
   getAssistantStatus,
 } from '@/lib/api/assistant';
+import { SafeMarkdown } from '@/components/assistant/SafeMarkdown';
 
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
-  timestamp: string;
   meta?: AssistantAnswerResponse;
 }
 
-const QUICK_PROMPTS: Array<{ label: string; scope: AssistantScope; question: string }> = [
-  {
-    label: "Tomorrow's Sales Forecast",
-    scope: 'FORECAST',
-    question: "Summarize tomorrow's expected vegetable sales and highlight the highest-demand items.",
-  },
-  {
-    label: 'Expiring Stock Watch',
-    scope: 'EXPIRY',
-    question: 'Which vegetable batches are expiring within the next 5 days?',
-  },
-  {
-    label: 'Replenishment Orders',
-    scope: 'REPLENISHMENT',
-    question: 'Summarize our pending smart replenishment recommendations.',
-  },
-  {
-    label: 'Simulated Profit Comparison',
-    scope: 'SIMULATION',
-    question: 'Compare the latest simulated purchasing strategies and wastage costs.',
-  },
+const QUICK_QUESTIONS: Array<{ label: string; scope: AssistantScope }> = [
+  { label: 'Which products are low in stock?', scope: 'ALL' },
+  { label: "What are today's top-selling vegetables?", scope: 'ALL' },
+  { label: 'Which products are at expiry risk?', scope: 'ALL' },
+  { label: 'What should I reorder?', scope: 'ALL' },
+  { label: 'Summarize recent sales.', scope: 'ALL' },
 ];
 
 export default function AiAssistantPage() {
   const [status, setStatus] = useState<AssistantStatusResponse | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [question, setQuestion] = useState('');
-  const [scope, setScope] = useState<AssistantScope>('ALL');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showInfo, setShowInfo] = useState(false);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     getAssistantStatus()
@@ -69,16 +51,19 @@ export default function AiAssistantPage() {
       });
   }, []);
 
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, sending]);
+
   const handleSend = async (overrideQuestion?: string, overrideScope?: AssistantScope) => {
     const q = (overrideQuestion ?? question).trim();
-    const s = overrideScope ?? scope;
-    if (q.length < 2 || sending) return;
+    const s = overrideScope ?? 'ALL';
+    if (!q || sending) return;
 
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
       text: q,
-      timestamp: new Date().toLocaleTimeString(),
     };
 
     setMessages((prev) => [...prev, userMsg]);
@@ -92,7 +77,6 @@ export default function AiAssistantPage() {
         id: `a-${Date.now()}`,
         role: 'assistant',
         text: res.answer,
-        timestamp: new Date().toLocaleTimeString(),
         meta: res,
       };
       setMessages((prev) => [...prev, assistantMsg]);
@@ -103,172 +87,180 @@ export default function AiAssistantPage() {
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      void handleSend();
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="AI Store Assistant"
-        description="Ask questions about forecasts, stock, and replenishment."
-        breadcrumbs={[
-          { label: 'Dashboard', href: '/dashboard' },
-          { label: 'AI Assistant' },
-        ]}
-        badge={
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-3 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-300">
-            <Lock className="h-3.5 w-3.5" />
-            Read-Only Mode
+    <div className="flex flex-col h-[calc(100vh-9rem)] min-h-[460px] max-w-3xl mx-auto w-full bg-background">
+      {/* Minimal Sticky Header */}
+      <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-xs flex items-center justify-between gap-2 py-2.5 border-b border-border/70 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <h1 className="text-lg sm:text-xl font-semibold text-foreground tracking-tight truncate">
+            AI Assistant
+          </h1>
+          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[11px] font-medium text-blue-700 shrink-0">
+            <Lock className="h-3 w-3" />
+            READ-ONLY
           </span>
-        }
-      />
-
-      {/* Mandatory Limitation & Read-Only Notice */}
-      <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/40 p-4 shadow-xs">
-        <div className="flex items-start gap-3">
-          <Info className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div className="space-y-1 text-xs text-amber-900 dark:text-amber-200">
-            <span className="font-bold uppercase tracking-wider text-[11px] block">
-              Assistant Limitation & Verification Notice
-            </span>
-            <p className="leading-relaxed">
-              {status?.limitationNotice ||
-                'This assistant explains verified system results and may make mistakes. Calculated backend figures are authoritative. It cannot modify stock, prices, labels, or sales.'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Prompt Chips & Scope Selector */}
-      <div className="rounded-xl border border-border/80 bg-card p-4 shadow-xs space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <Sparkles className="h-4 w-4 text-emerald-600" />
-            <span>Quick Questions (Verified Backend Context):</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <label htmlFor="assistantScope" className="text-xs font-medium text-muted-foreground">
-              Context Scope:
-            </label>
-            <select
-              id="assistantScope"
-              value={scope}
-              onChange={(e) => setScope(e.target.value as AssistantScope)}
-              className="text-xs rounded-md border border-input bg-background px-2.5 py-1.5 focus:ring-1 focus:ring-emerald-500"
-            >
-              <option value="ALL">All Store Data</option>
-              <option value="FORECAST">Sales Forecast</option>
-              <option value="REPLENISHMENT">Smart Replenishment</option>
-              <option value="EXPIRY">Expiring Batches</option>
-              <option value="SIMULATION">Strategy Simulation (SIMULATED)</option>
-            </select>
-          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {QUICK_PROMPTS.map((qp) => (
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="relative">
             <button
-              key={qp.label}
               type="button"
-              disabled={sending}
-              onClick={() => handleSend(qp.question, qp.scope)}
-              className="rounded-lg border border-border bg-muted/40 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:border-emerald-300 px-3 py-1.5 text-xs font-medium text-foreground transition-colors disabled:opacity-50"
+              onClick={() => setShowInfo((prev) => !prev)}
+              aria-label="Assistant info"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-blue-700 hover:bg-blue-50 transition-colors"
             >
-              {qp.label}
+              <Info className="h-4 w-4" />
             </button>
-          ))}
+            {showInfo && (
+              <div className="absolute right-0 mt-1.5 z-30 w-64 rounded-lg border border-border bg-white dark:bg-card p-3 shadow-lg text-xs text-muted-foreground space-y-1">
+                <div className="font-medium text-foreground">
+                  Model: <span className="font-mono">{status?.model || 'gpt-4o-mini'}</span>
+                </div>
+                <p className="leading-snug">
+                  {status?.limitationNotice ||
+                    'Read-only assistant over verified PostgreSQL data. Cannot modify store records.'}
+                </p>
+              </div>
+            )}
+          </div>
         </div>
+      </header>
+
+      {/* Main Conversation Area */}
+      <div className="flex-1 overflow-y-auto py-4 px-1 space-y-5">
+        {messages.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-center px-3">
+            <div className="w-10 h-10 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 mb-3">
+              <Bot className="h-5 w-5" />
+            </div>
+            <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight">
+              How can I help you today?
+            </h2>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 max-w-md">
+              Ask me about your inventory, sales, forecasts, and replenishment.
+            </p>
+
+            {/* Compact Quick Questions */}
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 max-w-xl">
+              {QUICK_QUESTIONS.map((qp) => (
+                <button
+                  key={qp.label}
+                  type="button"
+                  disabled={sending}
+                  onClick={() => handleSend(qp.label, qp.scope)}
+                  className="rounded-full border border-blue-200/80 bg-white dark:bg-card hover:bg-blue-50 hover:border-blue-400 px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors disabled:opacity-50"
+                >
+                  {qp.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                {msg.role === 'user' ? (
+                  <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-br-sm bg-blue-600 text-white px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap">
+                    {msg.text}
+                  </div>
+                ) : (
+                  <div className="max-w-[94%] sm:max-w-[85%] space-y-1.5">
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-7 h-7 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0 mt-0.5">
+                        <Bot className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <SafeMarkdown text={msg.text} />
+
+                        {msg.meta && (
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground">
+                            <span className="font-mono">{msg.meta.model}</span>
+                            {msg.meta.numberValidationPassed && (
+                              <span className="inline-flex items-center gap-1 text-blue-700">
+                                <CheckCircle2 className="h-3 w-3" />
+                                Verified
+                              </span>
+                            )}
+                            {msg.meta.usedFallback && (
+                              <span className="inline-flex items-center gap-1 text-amber-700">
+                                <AlertTriangle className="h-3 w-3" />
+                                Fallback applied
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {sending && (
+              <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
+                <div className="w-7 h-7 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                </div>
+                <span>Thinking...</span>
+              </div>
+            )}
+
+            <div ref={bottomRef} />
+          </div>
+        )}
       </div>
 
+      {/* Error Banner */}
       {error && (
-        <div className="flex items-center gap-2 rounded-lg bg-destructive/10 border border-destructive/20 p-3.5 text-destructive text-xs">
+        <div className="mb-2 flex items-center gap-2 rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-destructive text-xs shrink-0">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Chat Conversation Panel */}
-      <div className="rounded-xl border border-border/80 bg-card shadow-xs flex flex-col min-h-[420px]">
-        <div className="flex-1 p-5 space-y-4 overflow-y-auto max-h-[540px]">
-          {messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center py-12 px-4">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-700 dark:text-emerald-400 mb-3">
-                <Bot className="h-6 w-6" />
-              </div>
-              <h3 className="text-sm font-semibold text-foreground">
-                Ask about your shop&apos;s verified numbers
-              </h3>
-              <p className="text-xs text-muted-foreground max-w-md mt-1 leading-relaxed">
-                Select a quick question above or type your own question below. All figures are retrieved directly from PostgreSQL and validated before display.
-              </p>
-            </div>
-          ) : (
-            messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
-                <div
-                  className={`max-w-2xl rounded-xl p-4 text-sm ${
-                    msg.role === 'user'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-muted/50 border border-border/80 text-foreground'
-                  }`}
-                >
-                  {/* Plain-text rendering only (never HTML injection) */}
-                  <div className="whitespace-pre-wrap leading-relaxed">{msg.text}</div>
-
-                  {msg.role === 'assistant' && msg.meta && (
-                    <div className="mt-3 pt-2.5 border-t border-border/60 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                      <span className="inline-flex items-center gap-1 font-mono bg-background px-2 py-0.5 rounded border">
-                        Model: {msg.meta.model}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        {msg.meta.numberValidationPassed
-                          ? 'Numbers Verified Against DB'
-                          : 'Fallback Applied (Authoritative Facts)'}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        Read-Only
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Input Form */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSend();
-          }}
-          className="border-t border-border/80 p-4 flex items-center gap-3 bg-muted/20"
-        >
-          <input
-            type="text"
+      {/* Bottom Chat Composer */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSend();
+        }}
+        className="shrink-0 pt-2 pb-1"
+      >
+        <div className="flex items-end gap-2 rounded-2xl border border-blue-200 bg-white dark:bg-card px-3.5 py-2 shadow-xs focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
+          <textarea
+            rows={1}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about tomorrow's forecast, expiring stock, or replenishment orders..."
+            onKeyDown={handleKeyDown}
+            placeholder="Ask anything about your business..."
             maxLength={600}
             disabled={sending}
-            className="flex-1 rounded-lg border border-input bg-background px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="flex-1 resize-none bg-transparent py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none max-h-36 overflow-y-auto"
           />
-          <Button
+          <button
             type="submit"
-            disabled={sending || question.trim().length < 2}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
+            aria-label="Send message"
+            disabled={sending || question.trim().length === 0}
+            className="inline-flex items-center justify-center h-8 w-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-40 disabled:pointer-events-none shrink-0 mb-0.5"
           >
             {sending ? (
-              <RefreshCw className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <Send className="h-4 w-4" />
             )}
-            {sending ? 'Thinking...' : 'Ask'}
-          </Button>
-        </form>
-      </div>
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
