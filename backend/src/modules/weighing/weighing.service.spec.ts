@@ -12,13 +12,21 @@ describe('WeighingService (Unit Tests)', () => {
 
   beforeEach(() => {
     mockPrisma = {
+      $transaction: vi.fn((cb: any) => cb(mockPrisma)),
+      $queryRaw: vi.fn().mockResolvedValue([{ id: 'p-1' }]),
       product: {
         findUnique: vi.fn(),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      inventoryBatch: {
+        findMany: vi.fn().mockResolvedValue([
+          { remainingQtyKg: new Prisma.Decimal('10.000') },
+        ]),
       },
       weighingLabel: {
         create: vi.fn(),
         findUnique: vi.fn(),
-        findMany: vi.fn(),
+        findMany: vi.fn().mockResolvedValue([]),
         count: vi.fn(),
         update: vi.fn(),
       },
@@ -88,6 +96,125 @@ describe('WeighingService (Unit Tests)', () => {
           entity: 'WeighingLabel',
         }),
       );
+    });
+
+    it('should reject zero or negative weight', async () => {
+      await expect(
+        service.generateLabel({ productId: 'p-1', weightKg: 0 }, 'u-1'),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.generateLabel({ productId: 'p-1', weightKg: -1.2 }, 'u-1'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should reject label generation when product has zero or expired-only stock', async () => {
+      mockPrisma.product.findUnique.mockResolvedValue({
+        id: 'p-1',
+        name: 'Tomatoes',
+        sku: 'VEG-TOM-004',
+        sellingPrice: new Prisma.Decimal(450),
+        isActive: true,
+      });
+      mockPrisma.inventoryBatch.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.generateLabel({ productId: 'p-1', weightKg: 1.0 }, 'u-1'),
+      ).rejects.toThrow(/Insufficient unexpired stock.*Requested: 1\.000 kg, Available: 0\.000 kg/);
+      expect(mockPrisma.weighingLabel.create).not.toHaveBeenCalled();
+    });
+
+    it('should block second weighing request when active labels already reserve remaining stock', async () => {
+      mockPrisma.product.findUnique.mockResolvedValue({
+        id: 'p-1',
+        name: 'Tomatoes',
+        sku: 'VEG-TOM-004',
+        sellingPrice: new Prisma.Decimal(450),
+        isActive: true,
+      });
+      mockPrisma.inventoryBatch.findMany.mockResolvedValue([
+        { remainingQtyKg: new Prisma.Decimal('5.000') },
+      ]);
+      // Active label already reserved 4.000 kg -> only 1.000 kg remains
+      mockPrisma.weighingLabel.findMany.mockResolvedValue([
+        { weightKg: new Prisma.Decimal('4.000') },
+      ]);
+
+      await expect(
+        service.generateLabel({ productId: 'p-1', weightKg: 2.0 }, 'u-2'),
+      ).rejects.toThrow(/Insufficient unexpired stock.*Requested: 2\.000 kg, Available: 1\.000 kg/);
+      expect(mockPrisma.weighingLabel.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getWeighableProducts', () => {
+    it('computes total, expired, unexpired, reserved, available stock and status badges', async () => {
+      const future = new Date(Date.now() + 48 * 60 * 60 * 1000);
+      const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+      mockPrisma.product.findMany.mockResolvedValue([
+        {
+          id: 'p-1',
+          name: 'Tomatoes',
+          sku: 'VEG-TOM-004',
+          categoryId: 'cat-1',
+          category: { id: 'cat-1', name: 'Nightshades' },
+          sellingPrice: new Prisma.Decimal(450),
+          purchaseCost: new Prisma.Decimal(300),
+          shelfLifeDays: 5,
+          safetyStockKg: new Prisma.Decimal(5),
+          minStockKg: new Prisma.Decimal(3),
+          imageUrl: null,
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          inventoryBatches: [
+            { remainingQtyKg: new Prisma.Decimal('6.000'), expiryDate: future },
+            { remainingQtyKg: new Prisma.Decimal('2.000'), expiryDate: past },
+          ],
+          weighingLabels: [{ weightKg: new Prisma.Decimal('1.500') }],
+        },
+        {
+          id: 'p-2',
+          name: 'Beans',
+          sku: 'VEG-BEN-008',
+          categoryId: 'cat-1',
+          category: { id: 'cat-1', name: 'Pods' },
+          sellingPrice: new Prisma.Decimal(480),
+          purchaseCost: new Prisma.Decimal(320),
+          shelfLifeDays: 4,
+          safetyStockKg: new Prisma.Decimal(5),
+          minStockKg: new Prisma.Decimal(2),
+          imageUrl: null,
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          inventoryBatches: [
+            { remainingQtyKg: new Prisma.Decimal('3.000'), expiryDate: past },
+          ],
+          weighingLabels: [],
+        },
+      ]);
+
+      const res = await service.getWeighableProducts();
+      expect(res.items).toHaveLength(2);
+      expect(res.items[0]).toMatchObject({
+        id: 'p-1',
+        totalStockKg: 8,
+        expiredStockKg: 2,
+        unexpiredStockKg: 6,
+        reservedLabelStockKg: 1.5,
+        availableStockKg: 4.5,
+        stockStatus: 'IN_STOCK',
+      });
+      expect(res.items[1]).toMatchObject({
+        id: 'p-2',
+        totalStockKg: 3,
+        expiredStockKg: 3,
+        unexpiredStockKg: 0,
+        availableStockKg: 0,
+        stockStatus: 'OUT_OF_STOCK',
+      });
     });
   });
 

@@ -58,7 +58,7 @@ export class PosService {
                 id: true,
                 name: true,
                 sku: true,
-                sellingPrice: true,
+                sellingPrice: true, imageUrl: true,
                 category: { select: { name: true } },
               },
             },
@@ -93,7 +93,7 @@ export class PosService {
                 id: true,
                 name: true,
                 sku: true,
-                sellingPrice: true,
+                sellingPrice: true, imageUrl: true,
                 category: { select: { name: true } },
               },
             },
@@ -124,7 +124,7 @@ export class PosService {
                 id: true,
                 name: true,
                 sku: true,
-                sellingPrice: true,
+                sellingPrice: true, imageUrl: true,
                 category: { select: { name: true } },
               },
             },
@@ -209,11 +209,55 @@ export class PosService {
 
     // Execute atomic reservation and cart addition
     return this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+
+      // 0. Revalidate unexpired inventory batch stock before reserving label
+      if (typeof (tx as any).$queryRaw === 'function') {
+        await tx.$queryRaw`
+          SELECT "id" FROM "Product" WHERE "id" = ${label.productId}::uuid FOR UPDATE
+        `;
+      }
+
+      const unexpiredBatches = await tx.inventoryBatch.findMany({
+        where: {
+          productId: label.productId,
+          remainingQtyKg: { gt: 0 },
+          expiryDate: { gt: now },
+        },
+        select: { remainingQtyKg: true },
+      });
+
+      const unexpiredStock = unexpiredBatches.reduce(
+        (sum, b) => sum.add(b.remainingQtyKg),
+        new Prisma.Decimal(0),
+      );
+
+      const existingCartItemsForProduct = await tx.saleItem.findMany({
+        where: {
+          saleId: sale.id,
+          productId: label.productId,
+        },
+        select: { weightKg: true },
+      });
+
+      const existingCartWeight = existingCartItemsForProduct.reduce(
+        (sum, it) => sum.add(it.weightKg ?? 0),
+        new Prisma.Decimal(0),
+      );
+
+      const totalRequestedForProduct = existingCartWeight.add(label.weightKg);
+      if (unexpiredStock.lt(totalRequestedForProduct)) {
+        throw new BadRequestException(
+          `Insufficient unexpired stock for product "${label.product.name}". Requested: ${totalRequestedForProduct.toFixed(3)} kg, Available: ${unexpiredStock.toFixed(3)} kg`,
+        );
+      }
+
       // 1. Atomic conditional claim of label to prevent parallel scan race conditions
       const claimResult = await tx.weighingLabel.updateMany({
         where: {
           id: label.id,
           status: LabelStatus.ACTIVE,
+          expiresAt: { gt: now },
           reservedBySaleId: null,
         },
         data: { reservedBySaleId: sale.id },
@@ -271,7 +315,7 @@ export class PosService {
                   id: true,
                   name: true,
                   sku: true,
-                  sellingPrice: true,
+                  sellingPrice: true, imageUrl: true,
                   category: { select: { name: true } },
                 },
               },
@@ -355,7 +399,7 @@ export class PosService {
                   id: true,
                   name: true,
                   sku: true,
-                  sellingPrice: true,
+                  sellingPrice: true, imageUrl: true,
                   category: { select: { name: true } },
                 },
               },
@@ -479,7 +523,7 @@ export class PosService {
                       id: true,
                       name: true,
                       sku: true,
-                      sellingPrice: true,
+                      sellingPrice: true, imageUrl: true,
                       category: { select: { name: true } },
                     },
                   },
@@ -665,7 +709,7 @@ export class PosService {
                   id: true,
                   name: true,
                   sku: true,
-                  sellingPrice: true,
+                  sellingPrice: true, imageUrl: true,
                   category: { select: { name: true } },
                 },
               },
@@ -742,7 +786,7 @@ export class PosService {
                   id: true,
                   name: true,
                   sku: true,
-                  sellingPrice: true,
+                  sellingPrice: true, imageUrl: true,
                   category: { select: { name: true } },
                 },
               },
@@ -788,7 +832,7 @@ export class PosService {
                 id: true,
                 name: true,
                 sku: true,
-                sellingPrice: true,
+                sellingPrice: true, imageUrl: true,
                 category: { select: { name: true } },
               },
             },

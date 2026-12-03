@@ -24,6 +24,12 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 export class WeighingController {
   constructor(private readonly weighingService: WeighingService) {}
 
+  @Get('products')
+  @Roles(Role.ADMIN, Role.WEIGHER)
+  async getWeighableProducts() {
+    return this.weighingService.getWeighableProducts();
+  }
+
   @Post('labels')
   @Roles(Role.ADMIN, Role.WEIGHER)
   @HttpCode(HttpStatus.CREATED)

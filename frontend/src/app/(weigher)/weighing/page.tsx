@@ -3,10 +3,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { Button } from '@/components/ui/button';
-import { Product, WeighingLabel } from '@/lib/api/types';
-import { getProducts } from '@/lib/api/master-data';
-import { generateLabel, reprintLabel } from '@/lib/api/weighing';
 import { QrLabelModal } from '@/components/shared/qr-label-modal';
+import { ProductThumbnail } from '@/components/shared/product-thumbnail';
+import { WeighingLabel } from '@/lib/api/types';
+import {
+  generateLabel,
+  getWeighableProducts,
+  reprintLabel,
+  WeighableProduct,
+} from '@/lib/api/weighing';
 import {
   Scale,
   QrCode,
@@ -16,78 +21,11 @@ import {
   CheckCircle2,
   Delete,
   RotateCcw,
-  Leaf,
 } from 'lucide-react';
 
-const PRODUCE_EMOJI_MAP: Array<[RegExp, string]> = [
-  [/tomato/i, '🍅'],
-  [/carrot/i, '🥕'],
-  [/bean/i, '🫛'],
-  [/beet/i, '🟣'],
-  [/brinjal|eggplant|aubergine/i, '🍆'],
-  [/cabbage|gotukola|mukunuwenna|spinach|greens|kale/i, '🥬'],
-  [/capsicum|bell pepper/i, '🫑'],
-  [/cauliflower|broccoli/i, '🥦'],
-  [/chicken|meat/i, '🍗'],
-  [/cucumber/i, '🥒'],
-  [/chilli|chili|pepper/i, '🌶️'],
-  [/onion|leek/i, '🧅'],
-  [/potato/i, '🥔'],
-  [/pumpkin|squash/i, '🎃'],
-  [/corn/i, '🌽'],
-  [/garlic/i, '🧄'],
-  [/ginger/i, '🫚'],
-  [/okra|ladies/i, '🌿'],
-];
-
-function getProduceEmoji(name: string): string | null {
-  for (const [pattern, emoji] of PRODUCE_EMOJI_MAP) {
-    if (pattern.test(name)) return emoji;
-  }
-  return null;
-}
-
-function ProductThumbnail({
-  product,
-  size = 'md',
-}: {
-  product: Product;
-  size?: 'md' | 'lg';
-}) {
-  const [imgError, setImgError] = useState(false);
-  const emoji = getProduceEmoji(product.name);
-  const dim = size === 'lg' ? 'w-12 h-12 rounded-xl text-2xl' : 'w-11 h-11 rounded-xl text-xl';
-
-  if (product.imageUrl && !imgError) {
-    return (
-      <div className={`${dim} shrink-0 overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-zinc-100`}>
-        <img
-          src={product.imageUrl}
-          alt={product.name}
-          onError={() => setImgError(true)}
-          className="w-full h-full object-cover"
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={`${dim} shrink-0 flex items-center justify-center border border-emerald-100 dark:border-emerald-900/50 bg-emerald-50/80 dark:bg-emerald-950/40 select-none`}
-      aria-hidden="true"
-    >
-      {emoji ? (
-        <span>{emoji}</span>
-      ) : (
-        <Leaf className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-      )}
-    </div>
-  );
-}
-
 export default function WeighingStationPage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [products, setProducts] = useState<WeighableProduct[]>([]);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [weightInput, setWeightInput] = useState<string>('0.000');
   const [loading, setLoading] = useState(true);
@@ -103,21 +41,27 @@ export default function WeighingStationPage() {
   const fetchProducts = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await getProducts({ isActive: true, limit: 100 });
+      const res = await getWeighableProducts();
       setProducts(res.items);
-      if (res.items.length > 0 && !selectedProduct) {
-        setSelectedProduct(res.items[0]);
-      }
+      setSelectedProductId((prevId) => {
+        if (prevId && res.items.some((p) => p.id === prevId && p.availableStockKg > 0)) {
+          return prevId;
+        }
+        const firstInStock = res.items.find((p) => p.availableStockKg > 0);
+        return firstInStock ? firstInStock.id : null;
+      });
     } catch (err: any) {
       setError(err.message || 'Failed to load products');
     } finally {
       setLoading(false);
     }
-  }, [selectedProduct]);
+  }, []);
 
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
+
+  const selectedProduct = products.find((p) => p.id === selectedProductId) ?? null;
 
   const filteredProducts = products.filter(
     (p) =>
@@ -128,6 +72,19 @@ export default function WeighingStationPage() {
   const currentWeightNum = parseFloat(weightInput) || 0;
   const unitPriceNum = selectedProduct ? Number(selectedProduct.sellingPrice) : 0;
   const calculatedTotal = Math.round(currentWeightNum * unitPriceNum * 100) / 100;
+  const availableStockKg = selectedProduct ? selectedProduct.availableStockKg : 0;
+  const remainingAfterWeighing = Math.max(
+    0,
+    Math.round((availableStockKg - currentWeightNum) * 1000) / 1000,
+  );
+
+  const weightValidationError = !selectedProduct
+    ? null
+    : selectedProduct.availableStockKg <= 0
+    ? 'Out of Stock — no unexpired sellable stock available.'
+    : currentWeightNum > selectedProduct.availableStockKg
+    ? `Requested weight (${currentWeightNum.toFixed(3)} kg) exceeds available unexpired stock (${selectedProduct.availableStockKg.toFixed(3)} kg).`
+    : null;
 
   // Touch Keypad Handlers
   const handleKeypadPress = (val: string) => {
@@ -190,6 +147,16 @@ export default function WeighingStationPage() {
       setError('Scale weight cannot exceed 50.000 kg');
       return;
     }
+    if (selectedProduct.availableStockKg <= 0) {
+      setError(`"${selectedProduct.name}" is Out of Stock (0.000 kg unexpired available).`);
+      return;
+    }
+    if (currentWeightNum > selectedProduct.availableStockKg) {
+      setError(
+        `Insufficient unexpired stock for "${selectedProduct.name}". Requested: ${currentWeightNum.toFixed(3)} kg, Available: ${selectedProduct.availableStockKg.toFixed(3)} kg.`,
+      );
+      return;
+    }
 
     try {
       setSubmitting(true);
@@ -203,8 +170,10 @@ export default function WeighingStationPage() {
       setActiveModalLabel(label);
       setSuccessMessage(`QR Label ${label.labelCode} generated successfully.`);
       setTimeout(() => setSuccessMessage(null), 4000);
+      await fetchProducts();
     } catch (err: any) {
       setError(err.message || 'Failed to generate label');
+      await fetchProducts();
     } finally {
       setSubmitting(false);
     }
@@ -284,21 +253,42 @@ export default function WeighingStationPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
               {filteredProducts.map((p) => {
                 const isSelected = selectedProduct?.id === p.id;
+                const isOutOfStock = p.availableStockKg <= 0 || p.stockStatus === 'OUT_OF_STOCK';
+                const statusBadge =
+                  p.stockStatus === 'OUT_OF_STOCK'
+                    ? { label: 'Out of Stock', cls: 'bg-rose-100 text-rose-700 border-rose-200' }
+                    : p.stockStatus === 'LOW_STOCK'
+                    ? { label: 'Low Stock', cls: 'bg-amber-100 text-amber-800 border-amber-200' }
+                    : { label: 'In Stock', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+
                 return (
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => setSelectedProduct(p)}
+                    disabled={isOutOfStock}
+                    onClick={() => {
+                      setSelectedProductId(p.id);
+                      setError(null);
+                    }}
                     className={`p-3 rounded-xl border text-left transition-all flex items-center gap-3 ${
-                      isSelected
+                      isOutOfStock
+                        ? 'border-zinc-200 bg-zinc-100/70 text-zinc-400 opacity-65 cursor-not-allowed'
+                        : isSelected
                         ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 shadow-xs'
                         : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-800/60 hover:border-emerald-300 hover:bg-zinc-50/60'
                     }`}
                   >
-                    <ProductThumbnail product={p} />
+                    <ProductThumbnail name={p.name} imageUrl={p.imageUrl} />
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 truncate">
-                        {p.name}
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 truncate">
+                          {p.name}
+                        </div>
+                        <span
+                          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${statusBadge.cls}`}
+                        >
+                          {statusBadge.label}
+                        </span>
                       </div>
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-mono text-zinc-400 text-[11px] truncate">
@@ -307,6 +297,14 @@ export default function WeighingStationPage() {
                         <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap shrink-0">
                           Rs. {Number(p.sellingPrice).toFixed(2)}
                         </span>
+                      </div>
+                      <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                        <span>Avail: {p.availableStockKg.toFixed(3)} kg</span>
+                        {p.expiredStockKg > 0 && (
+                          <span className="text-rose-600">
+                            Exp: {p.expiredStockKg.toFixed(3)} kg
+                          </span>
+                        )}
                       </div>
                     </div>
                   </button>
@@ -318,29 +316,75 @@ export default function WeighingStationPage() {
 
         {/* Right Column: Selected Item + Scale Weight Entry & QR Label Generation */}
         <div className="lg:col-span-5 space-y-3">
-          {selectedProduct && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800/60 flex items-center justify-between gap-3 shadow-xs">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <ProductThumbnail product={selectedProduct} size="md" />
-                <div className="min-w-0">
-                  <div className="text-[10px] text-emerald-700 dark:text-emerald-400 uppercase tracking-wider font-semibold">
-                    Selected Item
+          {selectedProduct ? (
+            <div className="px-3.5 py-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800/60 space-y-2 shadow-xs">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <ProductThumbnail name={selectedProduct.name} imageUrl={selectedProduct.imageUrl} size="md" />
+                  <div className="min-w-0">
+                    <div className="text-[10px] text-emerald-700 dark:text-emerald-400 uppercase tracking-wider font-semibold">
+                      Selected Item
+                    </div>
+                    <div className="text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                      {selectedProduct.name}
+                    </div>
+                    <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 truncate">
+                      {selectedProduct.sku}
+                    </div>
                   </div>
-                  <div className="text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">
-                    {selectedProduct.name}
-                  </div>
-                  <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 truncate">
-                    {selectedProduct.sku}
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-[10px] text-zinc-500 dark:text-zinc-400">Unit Price</div>
+                  <div className="text-sm font-bold font-mono text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                    Rs. {Number(selectedProduct.sellingPrice).toFixed(2)}
+                    <span className="text-[11px] text-zinc-500 font-normal"> / kg</span>
                   </div>
                 </div>
               </div>
-              <div className="text-right shrink-0">
-                <div className="text-[10px] text-zinc-500 dark:text-zinc-400">Unit Price</div>
-                <div className="text-sm font-bold font-mono text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                  Rs. {Number(selectedProduct.sellingPrice).toFixed(2)}
-                  <span className="text-[11px] text-zinc-500 font-normal"> / kg</span>
+
+              {/* Stock Breakdown Strip */}
+              <div className="grid grid-cols-5 gap-1.5 pt-2 border-t border-emerald-200/70 text-center font-mono">
+                <div className="rounded-md bg-white/80 px-1 py-1">
+                  <div className="text-[9px] text-zinc-500 uppercase">Total</div>
+                  <div className="text-[11px] font-semibold text-zinc-800">
+                    {selectedProduct.totalStockKg.toFixed(2)}
+                  </div>
+                </div>
+                <div className="rounded-md bg-white/80 px-1 py-1">
+                  <div className="text-[9px] text-rose-600 uppercase">Expired</div>
+                  <div className="text-[11px] font-semibold text-rose-700">
+                    {selectedProduct.expiredStockKg.toFixed(2)}
+                  </div>
+                </div>
+                <div className="rounded-md bg-white/80 px-1 py-1">
+                  <div className="text-[9px] text-emerald-700 uppercase">Avail</div>
+                  <div className="text-[11px] font-bold text-emerald-700">
+                    {selectedProduct.availableStockKg.toFixed(2)}
+                  </div>
+                </div>
+                <div className="rounded-md bg-white/80 px-1 py-1">
+                  <div className="text-[9px] text-zinc-500 uppercase">Entered</div>
+                  <div className="text-[11px] font-semibold text-zinc-900">
+                    {currentWeightNum.toFixed(2)}
+                  </div>
+                </div>
+                <div className="rounded-md bg-white/80 px-1 py-1">
+                  <div className="text-[9px] text-zinc-500 uppercase">Left</div>
+                  <div
+                    className={`text-[11px] font-bold ${
+                      currentWeightNum > selectedProduct.availableStockKg
+                        ? 'text-rose-600'
+                        : 'text-emerald-700'
+                    }`}
+                  >
+                    {remainingAfterWeighing.toFixed(2)}
+                  </div>
                 </div>
               </div>
+            </div>
+          ) : (
+            <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+              No sellable unexpired stock available for weighing.
             </div>
           )}
 
@@ -374,10 +418,25 @@ export default function WeighingStationPage() {
 
             {/* Action Buttons */}
             <div className="space-y-1.5">
+              {weightValidationError && (
+                <div
+                  role="alert"
+                  className="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-medium flex items-center gap-1.5"
+                >
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{weightValidationError}</span>
+                </div>
+              )}
               <div className="flex items-center gap-2">
                 <Button
                   onClick={handleGenerateLabel}
-                  disabled={submitting || currentWeightNum <= 0}
+                  disabled={
+                    submitting ||
+                    !selectedProduct ||
+                    selectedProduct.availableStockKg <= 0 ||
+                    currentWeightNum <= 0 ||
+                    currentWeightNum > selectedProduct.availableStockKg
+                  }
                   className="flex-1 h-9 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center justify-center gap-1.5 shadow-sm"
                 >
                   <QrCode className="w-4 h-4" />

@@ -3,7 +3,7 @@
 import React, { useRef } from 'react';
 import { Sale } from '@/lib/api/types';
 import { Button } from '@/components/ui/button';
-import { Printer, X, CheckCircle2, ShoppingBag, Receipt, AlertTriangle } from 'lucide-react';
+import { Printer, Download, X, CheckCircle2, ShoppingBag, Receipt, AlertTriangle } from 'lucide-react';
 
 interface ReceiptModalProps {
   sale: Sale;
@@ -22,6 +22,107 @@ export function ReceiptModal({
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownload = () => {
+    const escapeHtml = (val: string) =>
+      val
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const receiptNumber = sale.saleNumber || 'SALE-DRAFT';
+    const dateStr = sale.completedAt
+      ? new Date(sale.completedAt).toLocaleString()
+      : new Date(sale.createdAt).toLocaleString();
+    const cashierName = sale.cashier?.fullName || sale.cashier?.username || 'Cashier #01';
+    const methodLabel = isSimulated ? 'SIMULATED CARD' : primaryPayment?.paymentMethod || 'CASH';
+
+    const itemsHtml = sale.items
+      .map(
+        (item) => `
+          <div style="margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;font-weight:bold;">
+              <span>${escapeHtml(item.product?.name || 'Produce Item')}</span>
+              <span>LKR ${Number(item.lineAmount).toFixed(2)}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748B;">
+              <span>${Number(item.weightKg).toFixed(3)} kg @ LKR ${Number(item.unitPrice).toFixed(2)}/kg</span>
+              <span>${escapeHtml(item.label?.labelCode || '')}</span>
+            </div>
+          </div>`,
+      )
+      .join('');
+
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Receipt ${escapeHtml(receiptNumber)}</title>
+  <style>
+    body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background:#F8FAFC; color:#1E293B; padding:24px; }
+    .paper { max-width:380px; margin:0 auto; background:#fff; padding:24px; border:1px dashed #CBD5E1; border-radius:12px; font-size:12px; }
+    .center { text-align:center; }
+    .divider { border-bottom:1px dashed #CBD5E1; padding-bottom:12px; margin-bottom:12px; }
+    .row { display:flex; justify-content:space-between; margin-bottom:4px; }
+  </style>
+</head>
+<body>
+  <div class="paper">
+    <div class="center divider">
+      <div style="font-weight:900;font-size:15px;color:#166534;letter-spacing:2px;">AI FRESHSTOCK</div>
+      <div style="color:#64748B;font-size:11px;">Fresh Vegetable Retailer</div>
+      <div style="color:#64748B;font-size:10px;">123 Produce Market Ave, Colombo • Tel: +94 11 234 5678</div>
+    </div>
+    <div class="divider">
+      <div class="row"><span>Receipt #:</span><strong>${escapeHtml(receiptNumber)}</strong></div>
+      <div class="row"><span>Date &amp; Time:</span><span>${escapeHtml(dateStr)}</span></div>
+      <div class="row"><span>Cashier:</span><span>${escapeHtml(cashierName)}</span></div>
+      <div class="row"><span>Station:</span><span>POS Register #01</span></div>
+    </div>
+    <div class="divider">${itemsHtml}</div>
+    <div class="divider">
+      <div class="row"><span>Subtotal:</span><span>LKR ${Number(sale.subtotalAmount).toFixed(2)}</span></div>
+      <div class="row"><span>VAT / Tax (0% Exempt):</span><span>LKR ${Number(sale.taxAmount || 0).toFixed(2)}</span></div>
+      <div class="row" style="font-size:14px;font-weight:900;color:#166534;margin-top:6px;">
+        <span>TOTAL PAYABLE:</span>
+        <span>LKR ${Number(sale.totalAmount).toFixed(2)}</span>
+      </div>
+    </div>
+    <div class="divider">
+      <div class="row"><strong>PAYMENT METHOD:</strong><strong>${escapeHtml(methodLabel)}</strong></div>
+      ${
+        primaryPayment?.paymentMethod === 'CASH' && cashTendered !== undefined
+          ? `<div class="row"><span>Cash Tendered:</span><span>LKR ${Number(cashTendered).toFixed(2)}</span></div>
+             <div class="row" style="color:#166534;font-weight:bold;"><span>Change Due:</span><span>LKR ${Number(changeAmount || 0).toFixed(2)}</span></div>`
+          : ''
+      }
+      ${
+        isSimulated
+          ? `<div class="row"><span>Ref Number:</span><span>${escapeHtml(primaryPayment?.referenceNumber || 'SIM-AUTH-APPROVED')}</span></div>
+             <div style="margin-top:6px;padding:6px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:10px;">SIMULATED PAYMENT • No real financial account charged</div>`
+          : ''
+      }
+    </div>
+    <div class="center" style="font-size:10px;color:#64748B;">
+      <div><strong>Items Sold: ${sale.items.length}</strong></div>
+      <div>Thank you for shopping at AI FreshStock!</div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `receipt-${receiptNumber}.html`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const primaryPayment = sale.payments && sale.payments.length > 0 ? sale.payments[0] : null;
@@ -174,21 +275,31 @@ export function ReceiptModal({
         </div>
 
         {/* Action Controls */}
-        <div className="p-4 bg-[#F8FAF5] border-t border-[#E2E8F0] flex items-center justify-between gap-3">
+        <div className="p-4 bg-[#F8FAF5] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5">
           <Button
             type="button"
             variant="outline"
             onClick={handlePrint}
-            className="flex-1 border-[#CBD5E1] text-[#166534] hover:bg-[#E2E8F0]/40 font-bold flex items-center justify-center gap-2"
+            className="flex-1 min-w-[110px] border-[#CBD5E1] text-[#166534] hover:bg-[#E2E8F0]/40 font-bold flex items-center justify-center gap-1.5"
           >
             <Printer className="w-4 h-4" />
-            Print Receipt
+            Print
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleDownload}
+            className="flex-1 min-w-[110px] border-[#CBD5E1] text-[#166534] hover:bg-[#E2E8F0]/40 font-bold flex items-center justify-center gap-1.5"
+          >
+            <Download className="w-4 h-4" />
+            Download
           </Button>
 
           <Button
             type="button"
             onClick={onClose}
-            className="flex-1 bg-[#166534] text-[#F8FAF5] hover:bg-[#3d4f40] font-bold flex items-center justify-center gap-2"
+            className="flex-1 min-w-[130px] bg-[#166534] text-[#F8FAF5] hover:bg-[#3d4f40] font-bold flex items-center justify-center gap-1.5"
           >
             <CheckCircle2 className="w-4 h-4 text-[#DCFCE7]" />
             New Customer

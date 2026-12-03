@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { EmptyState } from '@/components/shared/empty-state';
+import { ProductThumbnail } from '@/components/shared/product-thumbnail';
 import {
   CreditCard,
   QrCode,
@@ -281,10 +282,10 @@ export default function PosCheckoutPage() {
         {/* Left Column: QR Scanner & Cart Items */}
         <div className="lg:col-span-8 space-y-4">
           {/* Scanner / Code Entry Bar */}
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5 space-y-3 shadow-xs">
-            <form onSubmit={handleScanSubmit} className="flex flex-col sm:flex-row gap-3">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
+            <form onSubmit={handleScanSubmit} className="flex flex-col sm:flex-row gap-2.5">
               <div className="relative flex-1">
-                <QrCode className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#166534] pointer-events-none" />
+                <QrCode className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#166534] pointer-events-none" />
                 <input
                   ref={inputRef}
                   type="text"
@@ -292,7 +293,7 @@ export default function PosCheckoutPage() {
                   value={scanCode}
                   onChange={(e) => setScanCode(e.target.value)}
                   placeholder="Scan or enter label code..."
-                  className="w-full pl-11 pr-4 py-3 text-base rounded-xl border border-[#E2E8F0] bg-white text-[#1E293B] font-mono focus:border-[#166534] focus:ring-1 focus:ring-[#166534] focus:outline-none placeholder:text-[#CBD5E1]"
+                  className="w-full h-11 pl-10 pr-4 text-sm rounded-xl border border-[#E2E8F0] bg-white text-[#1E293B] font-mono focus:border-[#166534] focus:ring-1 focus:ring-[#166534] focus:outline-none placeholder:text-[#94A3B8]"
                   autoComplete="off"
                 />
               </div>
@@ -301,44 +302,38 @@ export default function PosCheckoutPage() {
                   type="button"
                   onClick={() => setShowCameraModal(true)}
                   disabled={loading || scanning}
-                  size="lg"
                   variant="outline"
-                  className="min-h-[48px] px-4 border-[#CBD5E1] bg-[#F8FAF5]/50 hover:bg-[#F8FAF5] text-[#166534] rounded-xl flex items-center justify-center gap-2 font-bold shadow-xs"
+                  className="h-11 px-4 border-[#CBD5E1] bg-white hover:bg-[#F8FAF5] text-[#166534] rounded-xl flex items-center justify-center gap-2 text-sm font-semibold shadow-xs"
                   title="Scan using your webcam or upload label QR image"
                 >
-                  <Camera className="w-5 h-5 text-[#166534]" />
+                  <Camera className="w-4 h-4 text-[#166534]" />
                   <span className="hidden sm:inline">Camera</span>
                 </Button>
 
                 <Button
                   type="submit"
                   disabled={loading || scanning || !scanCode.trim()}
-                  size="lg"
-                  className="min-h-[48px] px-6 bg-[#166534] text-[#F8FAF5] hover:bg-[#3d4f40] rounded-xl flex items-center justify-center gap-2 font-bold shadow-xs"
+                  className="h-11 px-5 bg-[#166534] text-white hover:bg-[#14532D] rounded-xl flex items-center justify-center gap-2 text-sm font-semibold shadow-xs"
                 >
                   {scanning ? (
-                    <RefreshCw className="w-5 h-5 animate-spin text-[#DCFCE7]" />
+                    <RefreshCw className="w-4 h-4 animate-spin" />
                   ) : (
                     <>
-                      <ShoppingCart className="w-5 h-5 text-[#DCFCE7]" />
+                      <ShoppingCart className="w-4 h-4" />
                       <span>Add Item</span>
                     </>
                   )}
                 </Button>
               </div>
             </form>
-            <div className="text-[11px] text-[#64748B] flex items-center justify-between font-mono">
-              <span>Ready for barcode scanner input (Enter/Return terminated)</span>
-              <span className="font-bold text-[#166534]">Station #01</span>
-            </div>
           </div>
 
           {/* Cart Table or Empty State */}
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-6 min-h-[350px] flex flex-col shadow-xs overflow-hidden">
-            <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5 min-h-[320px] flex flex-col shadow-xs overflow-hidden">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
               <div className="flex items-center gap-2">
-                <ShoppingCart className="w-5 h-5 text-[#166534]" />
-                <h3 className="font-bold text-sm text-[#1E293B] uppercase tracking-wider">
+                <ShoppingCart className="w-4 h-4 text-[#166534]" />
+                <h3 className="font-semibold text-sm text-[#1E293B]">
                   Checkout Cart ({itemsCount} {itemsCount === 1 ? 'item' : 'items'})
                 </h3>
               </div>
@@ -351,14 +346,14 @@ export default function PosCheckoutPage() {
 
             {loading ? (
               <div className="flex-1 flex items-center justify-center py-12">
-                <RefreshCw className="w-8 h-8 animate-spin text-[#166534]" />
+                <RefreshCw className="w-7 h-7 animate-spin text-[#166534]" />
               </div>
             ) : !sale || sale.items.length === 0 ? (
-              <div className="flex-1 flex flex-col justify-center py-10">
+              <div className="flex-1 flex flex-col justify-center py-8">
                 <EmptyState
-                  icon={<ShoppingCart className="w-8 h-8 text-[#166534]" />}
+                  icon={<ShoppingCart className="w-7 h-7 text-[#166534]" />}
                   title="Cart is empty"
-                  description="Scan a weighing QR label or enter an active label code to begin customer checkout."
+                  description="Scan a QR label or enter a label code to add items."
                 />
               </div>
             ) : (
@@ -377,13 +372,22 @@ export default function PosCheckoutPage() {
                     {sale.items.map((item) => (
                       <tr key={item.id} className="hover:bg-[#F8FAF5]/40 transition-colors">
                         <td className="py-3.5 px-2">
-                          <div className="font-bold text-sm text-[#1E293B] font-sans">
-                            {item.product?.name || 'Produce Item'}
-                          </div>
-                          <div className="text-[11px] text-[#64748B] flex items-center gap-2">
-                            <span>SKU: {item.product?.sku}</span>
-                            <span>•</span>
-                            <span className="font-mono text-[#166534]">{item.label?.labelCode}</span>
+                          <div className="flex items-center gap-3">
+                            <ProductThumbnail
+                              name={item.product?.name || 'Produce Item'}
+                              imageUrl={item.product?.imageUrl}
+                              size="sm"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-bold text-sm text-[#1E293B] font-sans truncate">
+                                {item.product?.name || 'Produce Item'}
+                              </div>
+                              <div className="text-[11px] text-[#64748B] flex flex-wrap items-center gap-1.5">
+                                <span>SKU: {item.product?.sku}</span>
+                                <span>•</span>
+                                <span className="font-mono text-[#166534]">{item.label?.labelCode}</span>
+                              </div>
+                            </div>
                           </div>
                         </td>
                         <td className="py-3.5 px-2 text-right font-bold text-[#1E293B]">
@@ -421,49 +425,47 @@ export default function PosCheckoutPage() {
 
         {/* Right Column: Checkout Summary & Payment Controls */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-6 shadow-xs">
-            <h2 className="text-sm font-bold text-[#1E293B] uppercase tracking-wider border-b border-[#E2E8F0] pb-3">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 space-y-4 shadow-xs">
+            <h2 className="text-sm font-semibold text-[#1E293B] border-b border-[#E2E8F0] pb-2.5">
               Payment Summary
             </h2>
 
             {/* Total Display */}
-            <div className="rounded-2xl bg-[#166534] text-[#F8FAF5] p-5 text-right space-y-1 shadow-inner">
-              <span className="text-xs uppercase tracking-wider text-[#DCFCE7] font-mono block">
+            <div className="rounded-xl bg-[#166534] text-white p-4 text-right space-y-0.5 shadow-inner">
+              <span className="text-[11px] uppercase tracking-wider text-[#DCFCE7] font-medium block">
                 Total Payable (LKR)
               </span>
-              <div className="text-4xl font-mono font-black text-[#DCFCE7]">
+              <div className="text-3xl font-mono font-bold text-white">
                 {totalPayable.toFixed(2)}
               </div>
-              <span className="text-[10px] text-[#CBD5E1] font-mono block pt-1">
-                Server Authoritative • Zero Client Calculation
-              </span>
             </div>
 
             {/* Subtotal & Breakdown */}
-            <div className="space-y-2 text-xs font-mono text-[#64748B] border-b border-[#E2E8F0] pb-4">
+            <div className="space-y-1.5 text-xs text-[#64748B] border-b border-[#E2E8F0] pb-3.5">
               <div className="flex justify-between">
-                <span>Subtotal ({itemsCount} items):</span>
-                <span className="font-bold text-[#1E293B]">LKR {totalPayable.toFixed(2)}</span>
+                <span>Subtotal ({itemsCount} items)</span>
+                <span className="font-mono font-semibold text-[#1E293B]">
+                  LKR {totalPayable.toFixed(2)}
+                </span>
               </div>
               <div className="flex justify-between">
-                <span>VAT / Tax (0% Exempt):</span>
-                <span>LKR 0.00</span>
+                <span>VAT / Tax (0% Exempt)</span>
+                <span className="font-mono">LKR 0.00</span>
               </div>
               <div className="flex justify-between">
-                <span>Total Net Weight:</span>
-                <span>{totalWeight.toFixed(3)} kg</span>
+                <span>Total Net Weight</span>
+                <span className="font-mono">{totalWeight.toFixed(3)} kg</span>
               </div>
             </div>
 
             {/* Payment Method Touch Buttons */}
-            <div className="space-y-3 pt-1">
+            <div className="space-y-2.5">
               <Button
                 disabled={itemsCount === 0 || paying || cancelling}
                 onClick={() => setShowCashModal(true)}
-                size="lg"
-                className="w-full min-h-[52px] text-base font-bold bg-[#DCFCE7] text-[#166534] hover:bg-[#BCC4B5] border border-[#CBD5E1] rounded-xl flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
+                className="w-full h-11 text-sm font-semibold bg-[#166534] text-white hover:bg-[#14532D] rounded-xl flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
               >
-                <Banknote className="w-5 h-5" />
+                <Banknote className="w-4 h-4" />
                 Cash Payment
               </Button>
 
@@ -471,10 +473,9 @@ export default function PosCheckoutPage() {
                 disabled={itemsCount === 0 || paying || cancelling}
                 onClick={() => setShowCardModal(true)}
                 variant="outline"
-                size="lg"
-                className="w-full min-h-[52px] text-base font-bold border-[#E2E8F0] bg-[#DCFCE7]/40 text-[#166534] hover:bg-[#DCFCE7]/70 rounded-xl flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full h-11 text-sm font-semibold border-[#CBD5E1] bg-white text-[#166534] hover:bg-[#F0FDF4] rounded-xl flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                <CreditCard className="w-5 h-5 text-[#166534]" />
+                <CreditCard className="w-4 h-4 text-[#166534]" />
                 SIMULATED Card Payment
               </Button>
 
@@ -492,14 +493,6 @@ export default function PosCheckoutPage() {
                 )}
                 Cancel Checkout
               </Button>
-            </div>
-
-            {/* Architecture Banner */}
-            <div className="p-3.5 rounded-xl bg-[#F8FAF5] border border-[#E2E8F0] text-xs text-[#64748B] flex items-start gap-2.5">
-              <ShieldAlert className="w-4 h-4 text-[#166534] shrink-0 mt-0.5" />
-              <span>
-                <strong className="text-[#1E293B]">Double-Scan Guard:</strong> Labels are atomically verified and locked via database row-level locking. Cannot be scanned twice or after expiry.
-              </span>
             </div>
           </div>
         </div>

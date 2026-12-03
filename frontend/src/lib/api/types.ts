@@ -362,6 +362,7 @@ export interface WeighingLabel {
     id: string;
     name: string;
     sku: string;
+    imageUrl?: string | null;
     sellingPrice?: string | number;
     category?: {
       name: string;
@@ -416,6 +417,7 @@ export interface SaleItem {
     id: string;
     name: string;
     sku: string;
+    imageUrl?: string | null;
     sellingPrice?: string | number;
     category?: {
       name: string;

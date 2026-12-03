@@ -24,59 +24,202 @@ export class WeighingService {
     return `LBL-${dateStr}-${rand}`;
   }
 
+  async getWeighableProducts() {
+    const now = new Date();
+    const products = await this.prisma.product.findMany({
+      where: { isActive: true },
+      orderBy: { name: 'asc' },
+      include: {
+        category: { select: { id: true, name: true } },
+        inventoryBatches: {
+          where: { remainingQtyKg: { gt: 0 } },
+          select: { remainingQtyKg: true, expiryDate: true },
+        },
+        weighingLabels: {
+          where: {
+            status: LabelStatus.ACTIVE,
+            expiresAt: { gt: now },
+          },
+          select: { weightKg: true },
+        },
+      },
+    });
+
+    const items = products.map((p) => {
+      let totalStock = new Prisma.Decimal(0);
+      let expiredStock = new Prisma.Decimal(0);
+      let unexpiredStock = new Prisma.Decimal(0);
+
+      for (const batch of p.inventoryBatches) {
+        const qty = new Prisma.Decimal(batch.remainingQtyKg);
+        totalStock = totalStock.add(qty);
+        if (new Date(batch.expiryDate) <= now) {
+          expiredStock = expiredStock.add(qty);
+        } else {
+          unexpiredStock = unexpiredStock.add(qty);
+        }
+      }
+
+      const reservedLabelStock = p.weighingLabels.reduce(
+        (acc, lbl) => acc.add(lbl.weightKg),
+        new Prisma.Decimal(0),
+      );
+
+      const rawAvailable = unexpiredStock.sub(reservedLabelStock);
+      const availableStock = rawAvailable.gt(0)
+        ? rawAvailable
+        : new Prisma.Decimal(0);
+      const minThreshold = new Prisma.Decimal(p.minStockKg);
+
+      const stockStatus: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK' =
+        availableStock.lte(0)
+          ? 'OUT_OF_STOCK'
+          : availableStock.lte(minThreshold)
+          ? 'LOW_STOCK'
+          : 'IN_STOCK';
+
+      return {
+        id: p.id,
+        name: p.name,
+        sku: p.sku,
+        categoryId: p.categoryId,
+        category: p.category,
+        sellingPrice: p.sellingPrice,
+        purchaseCost: p.purchaseCost,
+        shelfLifeDays: p.shelfLifeDays,
+        safetyStockKg: p.safetyStockKg,
+        minStockKg: p.minStockKg,
+        imageUrl: p.imageUrl,
+        isActive: p.isActive,
+        createdAt: p.createdAt,
+        updatedAt: p.updatedAt,
+        totalStockKg: Number(totalStock.toFixed(3)),
+        expiredStockKg: Number(expiredStock.toFixed(3)),
+        unexpiredStockKg: Number(unexpiredStock.toFixed(3)),
+        reservedLabelStockKg: Number(reservedLabelStock.toFixed(3)),
+        availableStockKg: Number(availableStock.toFixed(3)),
+        stockStatus,
+      };
+    });
+
+    return { items };
+  }
+
   async generateLabel(
     dto: GenerateLabelDto,
     actorId: string,
     ipAddress?: string,
     userAgent?: string,
   ) {
-    const product = await this.prisma.product.findUnique({
-      where: { id: dto.productId },
-      include: { category: true },
-    });
-
-    if (!product) {
-      throw new NotFoundException(`Product with ID "${dto.productId}" not found`);
-    }
-    if (!product.isActive) {
-      throw new BadRequestException(`Cannot generate label for inactive product "${product.name}"`);
-    }
-
-    // Server-authoritative selling price from DB
-    const unitPrice = product.sellingPrice;
     const weightKgDec = new Prisma.Decimal(dto.weightKg);
+    if (weightKgDec.lte(0)) {
+      throw new BadRequestException('Weight must be greater than 0 kg');
+    }
 
-    // Rule: Amount = ROUND(weight * price, 2)
-    const totalAmount = weightKgDec
-      .mul(unitPrice)
-      .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+    const label = await this.prisma.$transaction(async (tx) => {
+      // Lock the Product row FOR UPDATE to serialize concurrent weighing requests
+      if (typeof (tx as any).$queryRaw === 'function') {
+        await tx.$queryRaw`
+          SELECT "id" FROM "Product" WHERE "id" = ${dto.productId}::uuid FOR UPDATE
+        `;
+      }
 
-    const now = new Date();
-    // Default label expiry: 48 hours
-    const expiresAt = new Date(now.getTime() + 48 * 60 * 60 * 1000);
-    const labelCode = this.generateLabelCode();
+      const product = await tx.product.findUnique({
+        where: { id: dto.productId },
+        include: { category: true },
+      });
 
-    const label = await this.prisma.weighingLabel.create({
-      data: {
-        labelCode,
-        productId: product.id,
-        weightKg: weightKgDec,
-        unitPrice,
-        totalAmount,
-        status: LabelStatus.ACTIVE,
-        printCount: 1,
-        printedAt: now,
-        expiresAt,
-        createdById: actorId,
-      },
-      include: {
-        product: {
-          select: { id: true, name: true, sku: true, sellingPrice: true, category: { select: { name: true } } },
+      if (!product) {
+        throw new NotFoundException(`Product with ID "${dto.productId}" not found`);
+      }
+      if (!product.isActive) {
+        throw new BadRequestException(
+          `Cannot generate label for inactive product "${product.name}"`,
+        );
+      }
+
+      const now = new Date();
+
+      const unexpiredBatches = await tx.inventoryBatch.findMany({
+        where: {
+          productId: product.id,
+          remainingQtyKg: { gt: 0 },
+          expiryDate: { gt: now },
         },
-        createdBy: {
-          select: { id: true, username: true, fullName: true, role: true },
+        select: { remainingQtyKg: true },
+      });
+
+      const unexpiredStock = unexpiredBatches.reduce(
+        (acc, b) => acc.add(b.remainingQtyKg),
+        new Prisma.Decimal(0),
+      );
+
+      const activeLabels = await tx.weighingLabel.findMany({
+        where: {
+          productId: product.id,
+          status: LabelStatus.ACTIVE,
+          expiresAt: { gt: now },
         },
-      },
+        select: { weightKg: true },
+      });
+
+      const reservedLabelStock = activeLabels.reduce(
+        (acc, lbl) => acc.add(lbl.weightKg),
+        new Prisma.Decimal(0),
+      );
+
+      const rawAvailable = unexpiredStock.sub(reservedLabelStock);
+      const availableStock = rawAvailable.gt(0)
+        ? rawAvailable
+        : new Prisma.Decimal(0);
+
+      if (availableStock.lt(weightKgDec)) {
+        throw new BadRequestException(
+          `Insufficient unexpired stock for product "${product.name}". Requested: ${weightKgDec.toFixed(3)} kg, Available: ${availableStock.toFixed(3)} kg`,
+        );
+      }
+
+      // Server-authoritative selling price from DB
+      const unitPrice = product.sellingPrice;
+
+      // Rule: Amount = ROUND(weight * price, 2)
+      const totalAmount = weightKgDec
+        .mul(unitPrice)
+        .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+
+      // Default label expiry: 48 hours
+      const expiresAt = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+      const labelCode = this.generateLabelCode();
+
+      return tx.weighingLabel.create({
+        data: {
+          labelCode,
+          productId: product.id,
+          weightKg: weightKgDec,
+          unitPrice,
+          totalAmount,
+          status: LabelStatus.ACTIVE,
+          printCount: 1,
+          printedAt: now,
+          expiresAt,
+          createdById: actorId,
+        },
+        include: {
+          product: {
+            select: {
+              id: true,
+              name: true,
+              sku: true,
+              sellingPrice: true,
+              imageUrl: true,
+              category: { select: { name: true } },
+            },
+          },
+          createdBy: {
+            select: { id: true, username: true, fullName: true, role: true },
+          },
+        },
+      });
     });
 
     await this.auditService.record({
@@ -86,11 +229,11 @@ export class WeighingService {
       entityId: label.id,
       newValues: {
         labelCode: label.labelCode,
-        productId: product.id,
-        productName: product.name,
+        productId: label.productId,
+        productName: label.product?.name,
         weightKg: weightKgDec.toString(),
-        unitPrice: unitPrice.toString(),
-        totalAmount: totalAmount.toString(),
+        unitPrice: label.unitPrice.toString(),
+        totalAmount: label.totalAmount.toString(),
       },
       ipAddress,
       userAgent,

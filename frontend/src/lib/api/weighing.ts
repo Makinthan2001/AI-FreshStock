@@ -2,11 +2,25 @@ import { apiClient } from './client';
 import {
   GenerateLabelInput,
   LabelStatus,
+  Product,
   ReprintLabelInput,
   VoidLabelInput,
   WeigherActivitySummary,
   WeighingLabel,
 } from './types';
+
+export interface WeighableProduct extends Product {
+  totalStockKg: number;
+  expiredStockKg: number;
+  unexpiredStockKg: number;
+  reservedLabelStockKg: number;
+  availableStockKg: number;
+  stockStatus: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
+}
+
+export async function getWeighableProducts() {
+  return apiClient<{ items: WeighableProduct[] }>('/weighing/products');
+}
 
 export interface WeighingLabelsFilterParams {
   status?: LabelStatus;

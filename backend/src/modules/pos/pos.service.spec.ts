@@ -56,6 +56,11 @@ describe('PosService (Unit Tests)', () => {
       inventoryMovement: {
         create: vi.fn(),
       },
+      inventoryBatch: {
+        findMany: vi.fn().mockResolvedValue([
+          { remainingQtyKg: new Prisma.Decimal('100.000') },
+        ]),
+      },
       user: {
         findUnique: vi.fn(),
       },
@@ -254,7 +259,12 @@ describe('PosService (Unit Tests)', () => {
       );
 
       expect(mockPrisma.weighingLabel.updateMany).toHaveBeenCalledWith({
-        where: { id: 'lbl-1', status: LabelStatus.ACTIVE, reservedBySaleId: null },
+        where: {
+          id: 'lbl-1',
+          status: LabelStatus.ACTIVE,
+          expiresAt: { gt: expect.any(Date) },
+          reservedBySaleId: null,
+        },
         data: { reservedBySaleId: 'sale-1' },
       });
       expect(mockPrisma.saleItem.create).toHaveBeenCalled();
@@ -320,6 +330,41 @@ describe('PosService (Unit Tests)', () => {
       );
       expect(res.status).toBe(SaleStatus.CANCELLED);
     });
+  });
+
+  it('blocks addItemToCart when unexpired batch stock is insufficient for scanned label', async () => {
+    mockPrisma.sale.findUnique.mockResolvedValue({
+      id: 'sale-1',
+      cashierId: 'cashier-1',
+      status: SaleStatus.OPEN,
+    });
+    mockPrisma.weighingLabel.findUnique.mockResolvedValue({
+      id: 'lbl-1',
+      labelCode: 'LBL-20261203-111111',
+      status: LabelStatus.ACTIVE,
+      expiresAt: new Date(Date.now() + 3600_000),
+      reservedBySaleId: null,
+      productId: 'prod-1',
+      weightKg: new Prisma.Decimal('2.000'),
+      unitPrice: new Prisma.Decimal('450.00'),
+      totalAmount: new Prisma.Decimal('900.00'),
+      product: { id: 'prod-1', name: 'Tomatoes', sku: 'VEG-TOM-004' },
+    });
+    mockPrisma.saleItem.findUnique.mockResolvedValue(null);
+    mockPrisma.inventoryBatch.findMany.mockResolvedValue([
+      { remainingQtyKg: new Prisma.Decimal('1.000') },
+    ]);
+    mockPrisma.saleItem.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.addItemToCart(
+        'sale-1',
+        { labelCode: 'LBL-20261203-111111' },
+        'cashier-1',
+        Role.CASHIER,
+      ),
+    ).rejects.toThrow(/Insufficient unexpired stock.*Requested: 2\.000 kg, Available: 1\.000 kg/);
+    expect(mockPrisma.weighingLabel.updateMany).not.toHaveBeenCalled();
   });
 
   describe('completeCheckoutPayment', () => {
