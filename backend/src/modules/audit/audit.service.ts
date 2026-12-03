@@ -52,8 +52,8 @@ export class AuditService {
    * Retrieves paginated security and operational audit logs with filter criteria.
    */
   async getAuditLogs(query: QueryAuditLogsDto) {
-    const page = query.page || 1;
-    const limit = query.limit || 20;
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 15));
     const skip = (page - 1) * limit;
 
     const where: Prisma.AuditLogWhereInput = {};
@@ -72,6 +72,8 @@ export class AuditService {
         { entity: { contains: query.search, mode: 'insensitive' } },
         { action: { contains: query.search, mode: 'insensitive' } },
         { entityId: { contains: query.search, mode: 'insensitive' } },
+        { actor: { username: { contains: query.search, mode: 'insensitive' } } },
+        { actor: { fullName: { contains: query.search, mode: 'insensitive' } } },
       ];
     }
     if (query.dateFrom || query.dateTo) {
@@ -89,7 +91,7 @@ export class AuditService {
         where,
         skip,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: {
           actor: {
             select: { id: true, username: true, fullName: true, role: true },
@@ -105,7 +107,7 @@ export class AuditService {
         page,
         limit,
         total,
-        totalPages: Math.ceil(total / limit),
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
       },
     };
   }

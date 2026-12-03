@@ -14,6 +14,8 @@ import {
   Play,
   Info,
   X,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -47,11 +49,15 @@ function formatTypeLabel(type?: string | null): string {
   return TYPE_LABELS[type] ?? type;
 }
 
+const PAGE_SIZE = 15;
+
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [supportedTypes, setSupportedTypes] = useState<NotificationType[]>(
     DEFAULT_SUPPORTED_TYPES,
   );
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -73,7 +79,8 @@ export default function NotificationsPage() {
       setError(null);
 
       const params: NotificationsFilterParams = {
-        limit: 100,
+        page,
+        limit: PAGE_SIZE,
       };
 
       if (selectedType !== 'ALL') {
@@ -90,6 +97,7 @@ export default function NotificationsPage() {
       setNotifications(res.items);
       setUnreadCount(res.unreadCount);
       setTotalCount(res.meta.total);
+      setTotalPages(res.meta.totalPages);
       if (Array.isArray(res.supportedTypes) && res.supportedTypes.length > 0) {
         setSupportedTypes(res.supportedTypes);
       }
@@ -99,7 +107,7 @@ export default function NotificationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedType, readFilter]);
+  }, [page, selectedType, readFilter]);
 
   useEffect(() => {
     fetchNotifications();
@@ -188,11 +196,15 @@ export default function NotificationsPage() {
       await deleteNotification(id);
       const nextUnread =
         target && !target.isRead ? Math.max(0, unreadCount - 1) : unreadCount;
+      const remainingOnPage = notifications.length - 1;
       setNotifications((prev) => prev.filter((n) => n.id !== id));
       setTotalCount((c) => Math.max(0, c - 1));
       setUnreadCount(nextUnread);
       setConfirmDeleteId(null);
       emitNotificationsSync({ source: 'page', unreadCount: nextUnread });
+      if (remainingOnPage === 0 && page > 1) {
+        setPage((p) => Math.max(1, p - 1));
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to delete notification');
     } finally {
@@ -203,12 +215,26 @@ export default function NotificationsPage() {
   const handleClearFilters = () => {
     setSelectedType('ALL');
     setReadFilter('ALL');
+    setPage(1);
   };
+
+  const handlePrevPage = () => {
+    if (loading || page <= 1) return;
+    setPage((prev) => Math.max(1, prev - 1));
+  };
+
+  const handleNextPage = () => {
+    if (loading || page >= totalPages) return;
+    setPage((prev) => Math.min(totalPages, prev + 1));
+  };
+
+  const startRecord = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const endRecord = Math.min(page * PAGE_SIZE, totalCount);
 
   const hasActiveFilters = selectedType !== 'ALL' || readFilter !== 'ALL';
 
   return (
-    <div className="space-y-5 p-6">
+    <div className="space-y-5">
       <PageHeader
         title="Notifications"
         description="Stay updated on important inventory and business activities."
@@ -302,7 +328,10 @@ export default function NotificationsPage() {
             <select
               aria-label="Filter by notification type"
               value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value as 'ALL' | NotificationType)}
+              onChange={(e) => {
+                setSelectedType(e.target.value as 'ALL' | NotificationType);
+                setPage(1);
+              }}
               className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="ALL">All Types</option>
@@ -325,7 +354,10 @@ export default function NotificationsPage() {
                 key={s}
                 type="button"
                 aria-pressed={readFilter === s}
-                onClick={() => setReadFilter(s)}
+                onClick={() => {
+                  setReadFilter(s);
+                  setPage(1);
+                }}
                 className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
                   readFilter === s
                     ? 'bg-background text-foreground shadow-sm'
@@ -351,8 +383,14 @@ export default function NotificationsPage() {
         </div>
 
         <div className="text-xs text-muted-foreground">
-          Showing <span className="font-semibold text-foreground">{notifications.length}</span> of{' '}
-          {totalCount} notifications
+          {totalCount === 0 ? (
+            <span>0 notifications</span>
+          ) : (
+            <span>
+              Showing <span className="font-semibold text-foreground">{startRecord}–{endRecord}</span> of{' '}
+              <span className="font-semibold text-foreground">{totalCount}</span> notifications
+            </span>
+          )}
         </div>
       </div>
 
@@ -515,6 +553,49 @@ export default function NotificationsPage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Pagination Controls */}
+      {totalCount > 0 && (
+        <div
+          aria-label="Notifications pagination"
+          className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-xs"
+        >
+          <div className="text-muted-foreground">
+            Showing <span className="font-semibold text-foreground">{startRecord}–{endRecord}</span> of{' '}
+            <span className="font-semibold text-foreground">{totalCount}</span> notifications
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handlePrevPage}
+              disabled={loading || page <= 1}
+              className="flex items-center gap-1 text-xs"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              <span>Previous</span>
+            </Button>
+
+            <span className="font-medium text-foreground whitespace-nowrap">
+              Page {page} of {Math.max(1, totalPages)}
+            </span>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleNextPage}
+              disabled={loading || page >= totalPages}
+              className="flex items-center gap-1 text-xs"
+            >
+              <span>Next</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
         </div>
       )}
     </div>

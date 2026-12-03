@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import LoginPage from '../page';
 import * as authContext from '@/lib/auth/auth-context';
-import { ApiError } from '@/lib/api/types';
+import { ApiError, Role } from '@/lib/api/types';
 
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
@@ -34,13 +34,28 @@ describe('LoginPage Form Component', () => {
     });
   });
 
-  it('renders clean login form with email, password, show/hide toggle, and no demo credentials', () => {
+  it('renders clean branding, login form, show/hide toggle, and no demo credentials', () => {
     render(<LoginPage />);
 
-    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Welcome Back to AI FreshStock/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Smart Inventory Management')).not.toBeInTheDocument();
+    expect(screen.queryByText('AI-Powered Demand Forecasting')).not.toBeInTheDocument();
+    expect(screen.queryByText('Intelligent Replenishment')).not.toBeInTheDocument();
+    expect(screen.queryByText('Back to Home')).not.toBeInTheDocument();
+
+    const homeLogoLinks = screen.getAllByRole('link', { name: /Back to AI FreshStock home/i });
+    expect(homeLogoLinks.length).toBeGreaterThanOrEqual(1);
+    homeLogoLinks.forEach((link) => expect(link).toHaveAttribute('href', '/'));
+
+    expect(screen.getByRole('heading', { name: /^Welcome Back$/i })).toBeInTheDocument();
+    expect(screen.getByText('Sign in to continue to your dashboard.')).toBeInTheDocument();
+
+    expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /show password/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /login/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
 
     // Ensure no hardcoded demo credentials appear on the page
     expect(screen.queryByText(/Standard Test Role Accounts/i)).not.toBeInTheDocument();
@@ -63,7 +78,7 @@ describe('LoginPage Form Component', () => {
   it('displays client-side validation errors when submitting empty form', async () => {
     render(<LoginPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: /login/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
       expect(screen.getByText('Email is required')).toBeInTheDocument();
@@ -73,8 +88,40 @@ describe('LoginPage Form Component', () => {
     expect(mockLogin).not.toHaveBeenCalled();
   });
 
-  it('submits form with entered email and password when valid', async () => {
-    mockLogin.mockResolvedValueOnce({
+  it('submits form with entered email and password and prevents duplicate submissions while loading', async () => {
+    let resolveLogin!: (value: any) => void;
+    mockLogin.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveLogin = resolve;
+        }),
+    );
+
+    render(<LoginPage />);
+
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: 'user@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: 'TestSecretValue!1' },
+    });
+
+    const submitBtn = screen.getByRole('button', { name: /sign in/i });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /signing in\.\.\./i })).toBeDisabled();
+    });
+
+    // Attempting a second click while loading does not call login again
+    fireEvent.click(screen.getByRole('button', { name: /signing in\.\.\./i }));
+    expect(mockLogin).toHaveBeenCalledTimes(1);
+    expect(mockLogin).toHaveBeenCalledWith({
+      username: 'user@example.com',
+      password: 'TestSecretValue!1',
+    });
+
+    resolveLogin({
       id: 'admin-1',
       username: 'user@example.com',
       fullName: 'System Admin',
@@ -82,21 +129,8 @@ describe('LoginPage Form Component', () => {
       isActive: true,
     });
 
-    render(<LoginPage />);
-
-    fireEvent.change(screen.getByLabelText(/email/i), {
-      target: { value: 'user@example.com' },
-    });
-    fireEvent.change(screen.getByLabelText(/^password$/i), {
-      target: { value: 'TestSecretValue!1' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /login/i }));
-
     await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith({
-        username: 'user@example.com',
-        password: 'TestSecretValue!1',
-      });
+      expect(screen.getByRole('button', { name: /sign in/i })).not.toBeDisabled();
     });
   });
 
@@ -107,13 +141,13 @@ describe('LoginPage Form Component', () => {
 
     render(<LoginPage />);
 
-    fireEvent.change(screen.getByLabelText(/email/i), {
+    fireEvent.change(screen.getByLabelText(/email address/i), {
       target: { value: 'user@example.com' },
     });
     fireEvent.change(screen.getByLabelText(/^password$/i), {
       target: { value: 'WrongPassword' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /login/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Invalid credentials.');
@@ -127,18 +161,48 @@ describe('LoginPage Form Component', () => {
 
     render(<LoginPage />);
 
-    fireEvent.change(screen.getByLabelText(/email/i), {
+    fireEvent.change(screen.getByLabelText(/email address/i), {
       target: { value: 'user@example.com' },
     });
     fireEvent.change(screen.getByLabelText(/^password$/i), {
       target: { value: 'SomePass123!' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /login/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
         'Too many attempts. Try again later.',
       );
+    });
+  });
+
+  it.each<[Role, string]>([
+    ['ADMIN', '/dashboard'],
+    ['WEIGHER', '/weighing'],
+    ['CASHIER', '/pos'],
+  ])('redirects authenticated %s user to %s', async (role, expectedRoute) => {
+    vi.spyOn(authContext, 'useAuth').mockReturnValue({
+      user: {
+        id: 'u1',
+        username: 'user@example.com',
+        fullName: 'Role User',
+        role,
+        isActive: true,
+      },
+      isLoading: false,
+      isAuthenticated: true,
+      error: null,
+      login: mockLogin,
+      logout: vi.fn(),
+      refreshUser: vi.fn(),
+      hasRole: vi.fn(),
+      hasAnyRole: vi.fn(),
+    });
+
+    render(<LoginPage />);
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith(expectedRoute);
     });
   });
 });

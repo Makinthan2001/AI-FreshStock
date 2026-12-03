@@ -62,11 +62,19 @@ describe('Notification System (Bell + Page)', () => {
       if (params?.isRead !== undefined) {
         filtered = filtered.filter((item) => item.isRead === params.isRead);
       }
+      const page = params?.page ?? 1;
+      const limit = params?.limit ?? 15;
+      const start = (page - 1) * limit;
       return {
-        items: filtered,
+        items: filtered.slice(start, start + limit),
         unreadCount: sampleItems.filter((item) => !item.isRead).length,
         supportedTypes: ['LOW_STOCK', 'EXPIRY_WARNING', 'SYSTEM'],
-        meta: { total: filtered.length, page: 1, limit: 100, totalPages: 1 },
+        meta: {
+          total: filtered.length,
+          page,
+          limit,
+          totalPages: filtered.length === 0 ? 0 : Math.ceil(filtered.length / limit),
+        },
       };
     });
     vi.mocked(notifApi.markNotificationAsRead).mockResolvedValue({
@@ -184,7 +192,8 @@ describe('Notification System (Bell + Page)', () => {
 
     await waitFor(() => {
       expect(notifApi.getNotifications).toHaveBeenLastCalledWith({
-        limit: 100,
+        page: 1,
+        limit: 15,
         type: 'LOW_STOCK',
       });
       expect(screen.getByText('Low Stock: Tomatoes')).toBeInTheDocument();
@@ -195,7 +204,8 @@ describe('Notification System (Bell + Page)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Read' }));
     await waitFor(() => {
       expect(notifApi.getNotifications).toHaveBeenLastCalledWith({
-        limit: 100,
+        page: 1,
+        limit: 15,
         type: 'LOW_STOCK',
         isRead: true,
       });
@@ -206,18 +216,20 @@ describe('Notification System (Bell + Page)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unread' }));
     await waitFor(() => {
       expect(notifApi.getNotifications).toHaveBeenLastCalledWith({
-        limit: 100,
+        page: 1,
+        limit: 15,
         type: 'LOW_STOCK',
         isRead: false,
       });
       expect(screen.getByText('Low Stock: Tomatoes')).toBeInTheDocument();
     });
 
-    // Clear filters resets both
+    // Clear filters resets both and resets page to 1
     fireEvent.click(screen.getAllByText('Clear filters')[0]);
     await waitFor(() => {
       expect(notifApi.getNotifications).toHaveBeenLastCalledWith({
-        limit: 100,
+        page: 1,
+        limit: 15,
       });
       expect(screen.getByText('Expiring Soon: Beans')).toBeInTheDocument();
     });
@@ -257,6 +269,57 @@ describe('Notification System (Bell + Page)', () => {
     render(<NotificationBell />);
     await waitFor(() => {
       expect(screen.getByTestId('header-unread-badge')).toHaveTextContent('2');
+    });
+  });
+
+  it('paginates notifications at 15 per page, navigates Next/Previous, and resets to page 1 on filter change', async () => {
+    const manyItems = Array.from({ length: 20 }, (_, idx) => ({
+      id: `notif-${idx + 1}`,
+      type: 'LOW_STOCK' as const,
+      title: `Low Stock Item ${idx + 1}`,
+      message: `Stock alert ${idx + 1}`,
+      isRead: false,
+      deduplicationKey: `k-${idx + 1}`,
+      createdAt: `2026-12-03T10:${String(idx).padStart(2, '0')}:00.000Z`,
+    }));
+
+    vi.mocked(notifApi.getNotifications).mockImplementation(async (params) => {
+      const page = params?.page ?? 1;
+      const limit = params?.limit ?? 15;
+      const start = (page - 1) * limit;
+      return {
+        items: manyItems.slice(start, start + limit),
+        unreadCount: 20,
+        supportedTypes: ['LOW_STOCK', 'EXPIRY_WARNING', 'SYSTEM'],
+        meta: { total: 20, page, limit, totalPages: 2 },
+      };
+    });
+
+    render(<NotificationsPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Low Stock Item 1')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Low Stock Item 15')).toBeInTheDocument();
+    expect(screen.queryByText('Low Stock Item 16')).not.toBeInTheDocument();
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Previous/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Next/i })).not.toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Low Stock Item 16')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Low Stock Item 20')).toBeInTheDocument();
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Next/i })).toBeDisabled();
+
+    // Changing filter resets back to page 1
+    fireEvent.click(screen.getByRole('button', { name: 'Unread' }));
+    await waitFor(() => {
+      expect(notifApi.getNotifications).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 1, limit: 15, isRead: false }),
+      );
     });
   });
 });

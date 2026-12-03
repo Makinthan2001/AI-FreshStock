@@ -1,50 +1,55 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { PageHeader } from '@/components/shared/page-header';
 import { EmptyState } from '@/components/shared/empty-state';
 import {
-  ShieldAlert,
   Search,
   Filter,
   RefreshCw,
   Eye,
   X,
   Lock,
-  Calendar,
-  User,
-  Server,
   Activity,
   AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getAuditLogs, AuditLogFilterParams } from '@/lib/api/audit';
 import { AuditLog } from '@/lib/api/types';
 
+const PAGE_SIZE = 15;
+
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   // Filters
-  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [selectedEntity, setSelectedEntity] = useState('');
   const [selectedAction, setSelectedAction] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [refreshTick, setRefreshTick] = useState(0);
 
   // Inspect Modal
   const [inspectingLog, setInspectingLog] = useState<AuditLog | null>(null);
 
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
 
       const params: AuditLogFilterParams = {
-        limit: 100,
-        search: search || undefined,
+        page,
+        limit: PAGE_SIZE,
+        search: appliedSearch || undefined,
         entity: selectedEntity || undefined,
         action: selectedAction || undefined,
         dateFrom: dateFrom || undefined,
@@ -54,21 +59,47 @@ export default function AuditLogsPage() {
       const res = await getAuditLogs(params);
       setLogs(res.items);
       setTotalCount(res.meta.total);
+      setTotalPages(res.meta.totalPages);
     } catch (err: any) {
       setError(err?.message || 'Failed to retrieve audit log trail');
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, appliedSearch, selectedEntity, selectedAction, dateFrom, dateTo]);
 
   useEffect(() => {
     fetchLogs();
-  }, [selectedEntity, selectedAction, dateFrom, dateTo]);
+  }, [fetchLogs, refreshTick]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchLogs();
+    if (loading) return;
+    setPage(1);
+    setAppliedSearch(searchInput.trim());
   };
+
+  const resetAllFilters = () => {
+    setSelectedEntity('');
+    setSelectedAction('');
+    setDateFrom('');
+    setDateTo('');
+    setSearchInput('');
+    setAppliedSearch('');
+    setPage(1);
+  };
+
+  const handlePrevPage = () => {
+    if (loading || page <= 1) return;
+    setPage((prev) => Math.max(1, prev - 1));
+  };
+
+  const handleNextPage = () => {
+    if (loading || page >= totalPages) return;
+    setPage((prev) => Math.min(totalPages, prev + 1));
+  };
+
+  const startRecord = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const endRecord = Math.min(page * PAGE_SIZE, totalCount);
 
   const getActionBadgeClass = (action: string) => {
     switch (action.toUpperCase()) {
@@ -103,7 +134,7 @@ export default function AuditLogsPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={fetchLogs}
+            onClick={() => setRefreshTick((t) => t + 1)}
             disabled={loading}
             className="flex items-center gap-1.5"
           >
@@ -150,19 +181,31 @@ export default function AuditLogsPage() {
               <input
                 type="text"
                 placeholder="Search action, entity or username..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="w-full rounded-lg border bg-background pl-9 pr-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
               />
             </div>
-            <Button type="submit" size="sm" variant="secondary" className="text-xs">
+            <Button
+              type="submit"
+              size="sm"
+              variant="secondary"
+              disabled={loading}
+              className="text-xs"
+            >
               Search
             </Button>
           </form>
 
           <div className="text-xs text-muted-foreground">
-            Displaying <span className="font-semibold text-foreground">{logs.length}</span> of{' '}
-            {totalCount} total audit records
+            {totalCount === 0 ? (
+              <span>0 audit records</span>
+            ) : (
+              <span>
+                Showing <span className="font-semibold text-foreground">{startRecord}–{endRecord}</span> of{' '}
+                <span className="font-semibold text-foreground">{totalCount}</span> records
+              </span>
+            )}
           </div>
         </div>
 
@@ -173,8 +216,12 @@ export default function AuditLogsPage() {
 
           {/* Entity Filter */}
           <select
+            aria-label="Filter by entity"
             value={selectedEntity}
-            onChange={(e) => setSelectedEntity(e.target.value)}
+            onChange={(e) => {
+              setSelectedEntity(e.target.value);
+              setPage(1);
+            }}
             className="rounded-lg border px-2.5 py-1 text-xs bg-background"
           >
             <option value="">All Entities</option>
@@ -193,8 +240,12 @@ export default function AuditLogsPage() {
 
           {/* Action Filter */}
           <select
+            aria-label="Filter by action"
             value={selectedAction}
-            onChange={(e) => setSelectedAction(e.target.value)}
+            onChange={(e) => {
+              setSelectedAction(e.target.value);
+              setPage(1);
+            }}
             className="rounded-lg border px-2.5 py-1 text-xs bg-background"
           >
             <option value="">All Actions</option>
@@ -213,8 +264,12 @@ export default function AuditLogsPage() {
             <label className="text-xs text-muted-foreground">From:</label>
             <input
               type="date"
+              aria-label="Date from"
               value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
+              onChange={(e) => {
+                setDateFrom(e.target.value);
+                setPage(1);
+              }}
               className="rounded-lg border px-2.5 py-1 text-xs bg-background"
             />
           </div>
@@ -223,21 +278,20 @@ export default function AuditLogsPage() {
             <label className="text-xs text-muted-foreground">To:</label>
             <input
               type="date"
+              aria-label="Date to"
               value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
+              onChange={(e) => {
+                setDateTo(e.target.value);
+                setPage(1);
+              }}
               className="rounded-lg border px-2.5 py-1 text-xs bg-background"
             />
           </div>
 
-          {(selectedEntity || selectedAction || dateFrom || dateTo || search) && (
+          {(selectedEntity || selectedAction || dateFrom || dateTo || appliedSearch || searchInput) && (
             <button
-              onClick={() => {
-                setSelectedEntity('');
-                setSelectedAction('');
-                setDateFrom('');
-                setDateTo('');
-                setSearch('');
-              }}
+              type="button"
+              onClick={resetAllFilters}
               className="text-xs text-emerald-600 hover:text-emerald-800 font-medium underline ml-auto"
             >
               Reset Filters
@@ -261,13 +315,7 @@ export default function AuditLogsPage() {
               title="No audit logs matched"
               description="No system security events matched your filter criteria. Try adjusting dates or filters."
               actionLabel="Clear Filters"
-              onAction={() => {
-                setSelectedEntity('');
-                setSelectedAction('');
-                setDateFrom('');
-                setDateTo('');
-                setSearch('');
-              }}
+              onAction={resetAllFilters}
             />
           </div>
         ) : (
@@ -348,6 +396,49 @@ export default function AuditLogsPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* Pagination Controls */}
+        {totalCount > 0 && (
+          <div
+            aria-label="Audit log pagination"
+            className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border bg-muted/20 px-4 py-3 text-xs"
+          >
+            <div className="text-muted-foreground">
+              Showing <span className="font-semibold text-foreground">{startRecord}–{endRecord}</span> of{' '}
+              <span className="font-semibold text-foreground">{totalCount}</span> records
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handlePrevPage}
+                disabled={loading || page <= 1}
+                className="flex items-center gap-1 text-xs"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>Previous</span>
+              </Button>
+
+              <span className="font-medium text-foreground whitespace-nowrap">
+                Page {page} of {Math.max(1, totalPages)}
+              </span>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleNextPage}
+                disabled={loading || page >= totalPages}
+                className="flex items-center gap-1 text-xs"
+              >
+                <span>Next</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
         )}
       </div>

@@ -121,8 +121,8 @@ export class NotificationsService {
    * Retrieves paginated notifications with unread badge count.
    */
   async getNotifications(query: QueryNotificationsDto) {
-    const page = query.page || 1;
-    const limit = query.limit || 20;
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 15));
     const skip = (page - 1) * limit;
 
     const where: Prisma.NotificationWhereInput = {};
@@ -139,7 +139,7 @@ export class NotificationsService {
         where,
         skip,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: {
           product: {
             select: { id: true, name: true, sku: true },
@@ -158,7 +158,7 @@ export class NotificationsService {
         page,
         limit,
         total,
-        totalPages: Math.ceil(total / limit),
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
       },
     };
   }

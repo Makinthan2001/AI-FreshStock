@@ -199,9 +199,9 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-[#F8FAF5] text-[#1E293B] overflow-hidden">
+    <div className="min-h-screen flex flex-col bg-[#F8FAF5] text-[#1E293B]">
       {/* Top SaaS Header */}
-      <header className="shrink-0 z-40 border-b border-[#E2E8F0] bg-white px-4 sm:px-6 h-16 flex items-center justify-between">
+      <header className="sticky top-0 shrink-0 z-40 border-b border-[#E2E8F0] bg-white px-4 sm:px-6 h-16 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {/* Mobile Menu Button */}
           <button
@@ -265,11 +265,11 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
       </header>
 
       {/* Main Workspace Body */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex">
         {/* Desktop Collapsible Sidebar */}
         <aside
           aria-label="Sidebar navigation"
-          className={`hidden md:flex flex-col border-r border-[#E2E8F0] bg-white shrink-0 h-full transition-all duration-300 ease-in-out overflow-hidden z-20 ${
+          className={`hidden md:flex flex-col border-r border-[#E2E8F0] bg-white shrink-0 sticky top-16 h-[calc(100vh-4rem)] transition-all duration-300 ease-in-out overflow-hidden z-20 ${
             isCollapsed ? 'w-20 px-2 py-3' : 'w-64 p-3'
           }`}
         >
@@ -353,8 +353,8 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
           </div>
         )}
 
-        {/* Independent Scrollable Content Area */}
-        <div className="flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden thin-scrollbar">
+        {/* Natural Document Flow Content Area (scrolls only when content overflows) */}
+        <div className="flex-1 flex flex-col min-w-0">
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
             {children}
           </main>

@@ -127,4 +127,34 @@ describe('NotificationsService (Unit)', () => {
     prisma.notification.findUnique.mockResolvedValueOnce(null);
     await expect(service.deleteNotification('missing')).rejects.toThrow(NotFoundException);
   });
+
+  it('paginates notifications with default limit=15, deterministic ordering, and clamped max limit', async () => {
+    prisma.notification.findMany.mockResolvedValueOnce([{ id: 'n-16' }]);
+    prisma.notification.count.mockResolvedValueOnce(32).mockResolvedValueOnce(5);
+
+    const page2 = await service.getNotifications({ page: 2 });
+    expect(prisma.notification.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skip: 15,
+        take: 15,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      }),
+    );
+    expect(page2.meta).toEqual({
+      page: 2,
+      limit: 15,
+      total: 32,
+      totalPages: 3,
+    });
+
+    prisma.notification.findMany.mockResolvedValueOnce([]);
+    prisma.notification.count.mockResolvedValueOnce(0).mockResolvedValueOnce(0);
+    await service.getNotifications({ page: 0, limit: 500 });
+    expect(prisma.notification.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        skip: 0,
+        take: 100,
+      }),
+    );
+  });
 });

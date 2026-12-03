@@ -1,18 +1,19 @@
-import { IsInt, IsOptional, IsPositive, IsString, IsUUID } from 'class-validator';
+import { IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class QueryAuditLogsDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @IsPositive()
+  @Min(1)
   page?: number = 1;
 
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @IsPositive()
-  limit?: number = 20;
+  @Min(1)
+  @Max(100)
+  limit?: number = 15;
 
   @IsOptional()
   @IsString()
