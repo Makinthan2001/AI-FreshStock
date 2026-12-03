@@ -38,6 +38,7 @@ const PROTECTED_PREFIXES = [
   '/refunds',
   '/sales',
   '/shift',
+  '/cashier',
   '/admin',
 ];
 

@@ -137,7 +137,8 @@ export default function RefundsPage() {
           >
             <option value="ALL">All Statuses</option>
             <option value="REQUESTED">Pending Approval</option>
-            <option value="APPROVED">Approved</option>
+            <option value="APPROVED">Approved (Awaiting Payout)</option>
+            <option value="REFUNDED">Refunded</option>
             <option value="REJECTED">Rejected</option>
           </select>
         </div>
@@ -179,15 +180,27 @@ export default function RefundsPage() {
                     <td className="py-3 px-4">
                       <span
                         className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          r.status === 'APPROVED'
+                          r.status === 'REFUNDED'
                             ? 'bg-emerald-100 text-emerald-800'
+                            : r.status === 'APPROVED'
+                            ? 'bg-blue-100 text-blue-800'
                             : r.status === 'REJECTED'
                             ? 'bg-rose-100 text-rose-800'
                             : 'bg-amber-100 text-amber-800'
                         }`}
                       >
-                        {r.status}
+                        {r.status === 'APPROVED'
+                          ? 'Approved – Awaiting Refund'
+                          : r.status === 'REFUNDED'
+                          ? 'Refunded'
+                          : r.status}
                       </span>
+                      {r.status === 'REFUNDED' && r.refundedAt && (
+                        <div className="text-[10px] text-muted-foreground mt-0.5">
+                          By {r.refundedBy?.fullName || r.refundedBy?.username || 'Staff'} •{' '}
+                          {new Date(r.refundedAt).toLocaleString()}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-right space-x-1">
                       {r.status === 'REQUESTED' && (

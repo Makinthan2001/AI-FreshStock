@@ -28,8 +28,9 @@ describe('Role-Based Navigation Specifications (Chapter 16)', () => {
       expect(cashierTitles).toContain('POS Checkout');
       expect(cashierTitles).toContain('Receipts');
       expect(cashierTitles).toContain('My Sales');
+      expect(cashierTitles).toContain('Refunds');
       expect(cashierTitles).toContain('Shift Summary');
-      expect(cashierTitles).toHaveLength(4);
+      expect(cashierTitles).toHaveLength(5);
 
       expect(cashierTitles).not.toContain('User Management');
       expect(cashierTitles).not.toContain('Audit Logs');

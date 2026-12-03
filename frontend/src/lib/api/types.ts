@@ -439,6 +439,21 @@ export interface Payment {
   updatedAt: string;
 }
 
+export interface SaleRefundSummary {
+  id: string;
+  refundNumber: string;
+  amount: string | number;
+  status: 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'REFUNDED';
+  reason: string;
+  refundedAt?: string | null;
+  createdAt: string;
+  refundedBy?: {
+    id: string;
+    username: string;
+    fullName?: string | null;
+  } | null;
+}
+
 export interface Sale {
   id: string;
   saleNumber?: string | null;
@@ -455,6 +470,7 @@ export interface Sale {
   updatedAt: string;
   items: SaleItem[];
   payments?: Payment[];
+  refunds?: SaleRefundSummary[];
   cashier?: {
     id: string;
     username: string;

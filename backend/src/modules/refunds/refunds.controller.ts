@@ -74,4 +74,17 @@ export class RefundsController {
     const userAgent = req.headers['user-agent'];
     return this.refundsService.reject(id, actorId, dto.note, ipAddress, userAgent);
   }
+
+  @Patch(':id/complete')
+  @Roles(Role.ADMIN, Role.CASHIER)
+  async complete(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser('id') actorId: string,
+    @CurrentUser('role') actorRole: Role,
+    @Req() req: Request,
+  ) {
+    const ipAddress = req.ip || (req.headers['x-forwarded-for'] as string);
+    const userAgent = req.headers['user-agent'];
+    return this.refundsService.complete(id, actorId, actorRole, ipAddress, userAgent);
+  }
 }

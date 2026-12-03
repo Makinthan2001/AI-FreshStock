@@ -15,11 +15,17 @@ import {
   Banknote,
   AlertCircle,
   FileText,
+  RotateCcw,
+  CheckCircle2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSales, getSaleById } from '@/lib/api/pos';
 import { Sale } from '@/lib/api/types';
 import { ReceiptModal } from '@/components/pos/receipt-modal';
+import {
+  RequestRefundModal,
+  getSaleRefundSummary,
+} from '@/components/pos/request-refund-modal';
 
 export default function CashierSalesPage() {
   const [sales, setSales] = useState<Sale[]>([]);
@@ -31,8 +37,10 @@ export default function CashierSalesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Selected sale for receipt viewing
+  // Selected sale for receipt viewing & refund request
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
+  const [refundTargetSale, setRefundTargetSale] = useState<Sale | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [fetchingReceipt, setFetchingReceipt] = useState(false);
 
   const fetchSales = async () => {
@@ -81,7 +89,7 @@ export default function CashierSalesPage() {
       header: 'Sale Number',
       accessorKey: 'saleNumber',
       cell: (row) => (
-        <div>
+        <div className="whitespace-nowrap">
           <span className="font-mono font-bold text-sm text-[#1E293B]">
             {row.saleNumber || 'DRAFT'}
           </span>
@@ -97,7 +105,7 @@ export default function CashierSalesPage() {
       header: 'Date',
       accessorKey: 'createdAt',
       cell: (row) => (
-        <span className="font-mono text-xs text-[#64748B]">
+        <span className="font-mono text-xs text-[#64748B] whitespace-nowrap">
           {new Date(row.completedAt || row.createdAt).toLocaleDateString()}
         </span>
       ),
@@ -107,7 +115,7 @@ export default function CashierSalesPage() {
       accessorKey: 'items',
       align: 'center',
       cell: (row) => (
-        <span className="font-mono font-bold text-xs px-2.5 py-1 rounded-full bg-[#F8FAF5] border border-[#E2E8F0] text-[#166534]">
+        <span className="inline-flex items-center whitespace-nowrap font-mono font-bold text-xs px-2.5 py-1 rounded-full bg-[#F8FAF5] border border-[#E2E8F0] text-[#166534]">
           {row.items?.length || 0} items
         </span>
       ),
@@ -117,7 +125,7 @@ export default function CashierSalesPage() {
       accessorKey: 'totalAmount',
       align: 'right',
       cell: (row) => (
-        <span className="font-mono font-bold text-sm text-[#166534]">
+        <span className="font-mono font-bold text-sm text-[#166534] whitespace-nowrap">
           LKR {Number(row.totalAmount).toFixed(2)}
         </span>
       ),
@@ -174,21 +182,42 @@ export default function CashierSalesPage() {
       },
     },
     {
-      header: 'Receipt',
+      header: 'Actions',
       accessorKey: 'id',
       align: 'right',
-      cell: (row) => (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => handleViewReceipt(row)}
-          disabled={fetchingReceipt || row.status !== 'COMPLETED'}
-          className="border-[#CBD5E1] hover:bg-[#F8FAF5] text-[#166534] font-bold text-xs h-8 px-2.5"
-        >
-          <Eye className="w-3.5 h-3.5 mr-1" />
-          Receipt
-        </Button>
-      ),
+      cell: (row) => {
+        const { remainingAmount } = getSaleRefundSummary(row);
+        const canRefund = row.status === 'COMPLETED' && remainingAmount > 0;
+        return (
+          <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleViewReceipt(row)}
+              disabled={fetchingReceipt || row.status !== 'COMPLETED'}
+              className="border-[#CBD5E1] hover:bg-[#F8FAF5] text-[#166534] font-bold text-xs h-8 px-2.5"
+            >
+              <Eye className="w-3.5 h-3.5 mr-1" />
+              Receipt
+            </Button>
+            {canRefund && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setError(null);
+                  setSuccessMsg(null);
+                  setRefundTargetSale(row);
+                }}
+                className="border-amber-200 hover:bg-amber-50 text-amber-800 font-bold text-xs h-8 px-2.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                Request Refund
+              </Button>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -203,6 +232,22 @@ export default function CashierSalesPage() {
           </span>
         }
       />
+
+      {successMsg && (
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
+            <span>{successMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessMsg(null)}
+            className="text-xs font-semibold text-emerald-700 hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {error && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-2">
@@ -277,6 +322,20 @@ export default function CashierSalesPage() {
         <ReceiptModal
           sale={selectedSale}
           onClose={() => setSelectedSale(null)}
+        />
+      )}
+
+      {refundTargetSale && (
+        <RequestRefundModal
+          sale={refundTargetSale}
+          onClose={() => setRefundTargetSale(null)}
+          onSuccess={async (refund) => {
+            setRefundTargetSale(null);
+            setSuccessMsg(
+              `Refund request ${refund.refundNumber} (LKR ${Number(refund.amount).toFixed(2)}) submitted. Track it on the Refunds page.`,
+            );
+            await fetchSales();
+          }}
         />
       )}
     </div>

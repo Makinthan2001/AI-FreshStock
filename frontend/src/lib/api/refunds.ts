@@ -1,6 +1,6 @@
 import { apiClient } from './client';
 
-export type RefundStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED';
+export type RefundStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'REFUNDED';
 
 export interface RefundRecord {
   id: string;
@@ -10,6 +10,7 @@ export interface RefundRecord {
   amount: string | number;
   reason: string;
   status: RefundStatus;
+  refundedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   sale?: {
@@ -25,6 +26,12 @@ export interface RefundRecord {
     role: string;
   };
   approvedBy?: {
+    id: string;
+    username: string;
+    fullName?: string | null;
+    role: string;
+  } | null;
+  refundedBy?: {
     id: string;
     username: string;
     fullName?: string | null;
@@ -78,5 +85,11 @@ export async function rejectRefund(id: string, note?: string) {
   return apiClient<RefundRecord>(`/refunds/${id}/reject`, {
     method: 'PATCH',
     body: JSON.stringify({ note }),
+  });
+}
+
+export async function completeRefund(id: string) {
+  return apiClient<RefundRecord>(`/refunds/${id}/complete`, {
+    method: 'PATCH',
   });
 }

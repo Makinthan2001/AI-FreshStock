@@ -184,7 +184,7 @@ export default function AdminDashboardPage() {
   const maxSalesRev = Math.max(1, ...(data?.dailySalesBars.map((b) => b.revenue) || [1]));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title="Dashboard"
         description="Sales, stock, alerts, and AI demand."
@@ -198,14 +198,14 @@ export default function AdminDashboardPage() {
       />
 
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-[#DC2626]">
+        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-[#DC2626]">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* 6 Summary Stat Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <StatCard
           title="Total Revenue"
           value={`LKR ${(data?.totalRevenueLkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
@@ -257,7 +257,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Analytics Charts Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ChartCard
           title="Inventory Overview"
           subtitle="Top stocked produce (kg)"

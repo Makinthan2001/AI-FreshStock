@@ -29,23 +29,23 @@ export function StatCard({
   loading = false,
 }: StatCardProps) {
   return (
-    <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300">
+    <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] truncate">
           {title}
         </span>
-        <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${TONE_MAP[tone]}`}>
-          <Icon className="h-4 w-4" />
+        <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${TONE_MAP[tone]}`}>
+          <Icon className="h-3.5 w-3.5" />
         </div>
       </div>
-      <div className="mt-3">
+      <div className="mt-1.5">
         {loading ? (
-          <div className="h-8 w-28 animate-pulse rounded-md bg-slate-100" />
+          <div className="h-6 w-24 animate-pulse rounded-md bg-slate-100" />
         ) : (
-          <div className="text-2xl font-semibold tracking-tight text-[#1E293B]">{value}</div>
+          <div className="text-lg font-semibold tracking-tight text-[#1E293B] truncate">{value}</div>
         )}
         {subtitle && (
-          <p className="mt-1 text-xs text-[#64748B] leading-relaxed">{subtitle}</p>
+          <p className="mt-0.5 text-[11px] text-[#64748B] truncate">{subtitle}</p>
         )}
       </div>
     </div>

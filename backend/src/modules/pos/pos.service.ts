@@ -718,6 +718,21 @@ export class PosService {
             orderBy: { createdAt: 'asc' },
           },
           payments: true,
+          refunds: {
+            select: {
+              id: true,
+              refundNumber: true,
+              amount: true,
+              status: true,
+              reason: true,
+              refundedAt: true,
+              createdAt: true,
+              refundedBy: {
+                select: { id: true, username: true, fullName: true },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+          },
           cashier: {
             select: { id: true, username: true, fullName: true, role: true },
           },
@@ -794,6 +809,21 @@ export class PosService {
             },
           },
           payments: true,
+          refunds: {
+            select: {
+              id: true,
+              refundNumber: true,
+              amount: true,
+              status: true,
+              reason: true,
+              refundedAt: true,
+              createdAt: true,
+              refundedBy: {
+                select: { id: true, username: true, fullName: true },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+          },
           cashier: {
             select: { id: true, username: true, fullName: true, role: true },
           },

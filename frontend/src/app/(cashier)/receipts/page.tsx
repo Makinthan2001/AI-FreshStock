@@ -127,10 +127,10 @@ export default function CashierReceiptsPage() {
                   const isSimulated = paymentMethod === 'SIMULATED';
                   return (
                     <tr key={s.id} className="hover:bg-muted/20">
-                      <td className="py-3 px-4 font-mono font-medium">
+                      <td className="py-3 px-4 font-mono font-medium whitespace-nowrap">
                         {s.saleNumber || s.id.slice(0, 8)}
                       </td>
-                      <td className="py-3 px-4 text-xs text-muted-foreground">
+                      <td className="py-3 px-4 text-xs text-muted-foreground whitespace-nowrap">
                         {s.completedAt ? new Date(s.completedAt).toLocaleString() : new Date(s.createdAt).toLocaleString()}
                       </td>
                       <td className="py-3 px-4">
@@ -144,7 +144,7 @@ export default function CashierReceiptsPage() {
                           {isSimulated ? 'SIMULATED' : paymentMethod}
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-mono font-bold">
+                      <td className="py-3 px-4 font-mono font-bold whitespace-nowrap">
                         LKR {Number(s.totalAmount).toFixed(2)}
                       </td>
                       <td className="py-3 px-4 text-right">
@@ -153,7 +153,7 @@ export default function CashierReceiptsPage() {
                           variant="outline"
                           disabled={loadingReceipt}
                           onClick={() => handleOpenReceipt(s.id)}
-                          className="h-8 px-2.5 text-xs gap-1.5"
+                          className="h-8 px-2.5 text-xs gap-1.5 whitespace-nowrap"
                         >
                           <Printer className="h-3.5 w-3.5" />
                           View / Reprint

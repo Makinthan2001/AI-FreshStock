@@ -30,47 +30,59 @@ export class RefundsService {
     ipAddress?: string,
     userAgent?: string,
   ) {
-    const sale = await this.prisma.sale.findUnique({
-      where: { id: dto.saleId },
-      include: { refunds: true },
-    });
-
-    if (!sale) {
-      throw new NotFoundException(`Sale with ID "${dto.saleId}" not found`);
+    if (!Number.isFinite(dto.amount) || dto.amount <= 0) {
+      throw new UnprocessableEntityException('Refund amount must be greater than 0');
     }
 
-    if (sale.status !== SaleStatus.COMPLETED) {
-      throw new ConflictException('Refunds can only be requested for COMPLETED sales');
-    }
+    const refund = await this.prisma.$transaction(async (tx) => {
+      if (typeof (tx as any).$queryRaw === 'function') {
+        await tx.$queryRaw`
+          SELECT "id" FROM "Sale" WHERE "id" = ${dto.saleId}::uuid FOR UPDATE
+        `;
+      }
 
-    if (actorRole === Role.CASHIER && sale.cashierId !== actorId) {
-      throw new ForbiddenException('Cashiers can only request refunds for their own sales');
-    }
+      const sale = await tx.sale.findUnique({
+        where: { id: dto.saleId },
+        include: { refunds: true },
+      });
 
-    const existingTotal = sale.refunds
-      .filter((r) => r.status !== RefundStatus.REJECTED)
-      .reduce((sum, r) => sum + Number(r.amount), 0);
+      if (!sale) {
+        throw new NotFoundException(`Sale with ID "${dto.saleId}" not found`);
+      }
 
-    if (existingTotal + dto.amount > Number(sale.totalAmount) + 0.001) {
-      throw new UnprocessableEntityException(
-        `Refund amount exceeds remaining refundable sale total (LKR ${Number(sale.totalAmount).toFixed(2)})`,
-      );
-    }
+      if (sale.status !== SaleStatus.COMPLETED) {
+        throw new ConflictException('Refunds can only be requested for COMPLETED sales');
+      }
 
-    const refund = await this.prisma.refund.create({
-      data: {
-        refundNumber: this.generateRefundNumber(),
-        saleId: sale.id,
-        saleItemId: dto.saleItemId ?? null,
-        amount: new Prisma.Decimal(dto.amount.toFixed(2)),
-        reason: dto.reason.trim(),
-        status: RefundStatus.REQUESTED,
-        requestedById: actorId,
-      },
-      include: {
-        sale: { select: { id: true, saleNumber: true, totalAmount: true } },
-        requestedBy: { select: { id: true, username: true, fullName: true, role: true } },
-      },
+      if (actorRole === Role.CASHIER && sale.cashierId !== actorId) {
+        throw new ForbiddenException('Cashiers can only request refunds for their own sales');
+      }
+
+      const existingTotal = sale.refunds
+        .filter((r) => r.status !== RefundStatus.REJECTED)
+        .reduce((sum, r) => sum + Number(r.amount), 0);
+
+      if (existingTotal + dto.amount > Number(sale.totalAmount) + 0.001) {
+        throw new UnprocessableEntityException(
+          `Refund amount exceeds remaining refundable sale total (LKR ${Math.max(0, Number(sale.totalAmount) - existingTotal).toFixed(2)})`,
+        );
+      }
+
+      return tx.refund.create({
+        data: {
+          refundNumber: this.generateRefundNumber(),
+          saleId: sale.id,
+          saleItemId: dto.saleItemId ?? null,
+          amount: new Prisma.Decimal(dto.amount.toFixed(2)),
+          reason: dto.reason.trim(),
+          status: RefundStatus.REQUESTED,
+          requestedById: actorId,
+        },
+        include: {
+          sale: { select: { id: true, saleNumber: true, totalAmount: true } },
+          requestedBy: { select: { id: true, username: true, fullName: true, role: true } },
+        },
+      });
     });
 
     await this.auditService.record({
@@ -80,7 +92,7 @@ export class RefundsService {
       entityId: refund.id,
       newValues: {
         refundNumber: refund.refundNumber,
-        saleId: sale.id,
+        saleId: refund.saleId,
         amount: dto.amount,
         reason: dto.reason.trim(),
       },
@@ -118,6 +130,7 @@ export class RefundsService {
           sale: { select: { id: true, saleNumber: true, totalAmount: true, completedAt: true } },
           requestedBy: { select: { id: true, username: true, fullName: true, role: true } },
           approvedBy: { select: { id: true, username: true, fullName: true, role: true } },
+          refundedBy: { select: { id: true, username: true, fullName: true, role: true } },
         },
       }),
     ]);
@@ -157,6 +170,7 @@ export class RefundsService {
         sale: { select: { id: true, saleNumber: true, totalAmount: true } },
         requestedBy: { select: { id: true, username: true, fullName: true, role: true } },
         approvedBy: { select: { id: true, username: true, fullName: true, role: true } },
+        refundedBy: { select: { id: true, username: true, fullName: true, role: true } },
       },
     });
 
@@ -200,6 +214,7 @@ export class RefundsService {
         sale: { select: { id: true, saleNumber: true, totalAmount: true } },
         requestedBy: { select: { id: true, username: true, fullName: true, role: true } },
         approvedBy: { select: { id: true, username: true, fullName: true, role: true } },
+        refundedBy: { select: { id: true, username: true, fullName: true, role: true } },
       },
     });
 
@@ -210,6 +225,89 @@ export class RefundsService {
       entityId: id,
       oldValues: { status: existing.status },
       newValues: { status: RefundStatus.REJECTED, note: note?.trim() || null },
+      ipAddress,
+      userAgent,
+    });
+
+    return updated;
+  }
+
+  async complete(
+    id: string,
+    actorId: string,
+    actorRole: Role,
+    ipAddress?: string,
+    userAgent?: string,
+  ) {
+    const now = new Date();
+
+    const { previousStatus, updated } = await this.prisma.$transaction(async (tx) => {
+      if (typeof (tx as any).$queryRaw === 'function') {
+        await tx.$queryRaw`
+          SELECT "id" FROM "Refund" WHERE "id" = ${id}::uuid FOR UPDATE
+        `;
+      }
+
+      const existing = await tx.refund.findUnique({
+        where: { id },
+        include: {
+          sale: { select: { id: true, saleNumber: true, cashierId: true } },
+        },
+      });
+
+      if (!existing) {
+        throw new NotFoundException(`Refund "${id}" not found`);
+      }
+
+      if (
+        actorRole === Role.CASHIER &&
+        existing.sale?.cashierId !== actorId &&
+        existing.requestedById !== actorId
+      ) {
+        throw new ForbiddenException(
+          'Cashiers can only complete refunds for their own sales',
+        );
+      }
+
+      if (existing.status === RefundStatus.REFUNDED) {
+        throw new ConflictException('Refund has already been completed');
+      }
+
+      if (existing.status !== RefundStatus.APPROVED) {
+        throw new ConflictException(
+          `Only APPROVED refunds can be marked as refunded (current status: ${existing.status})`,
+        );
+      }
+
+      const completed = await tx.refund.update({
+        where: { id },
+        data: {
+          status: RefundStatus.REFUNDED,
+          refundedById: actorId,
+          refundedAt: now,
+        },
+        include: {
+          sale: { select: { id: true, saleNumber: true, totalAmount: true } },
+          requestedBy: { select: { id: true, username: true, fullName: true, role: true } },
+          approvedBy: { select: { id: true, username: true, fullName: true, role: true } },
+          refundedBy: { select: { id: true, username: true, fullName: true, role: true } },
+        },
+      });
+
+      return { previousStatus: existing.status, updated: completed };
+    });
+
+    await this.auditService.record({
+      actorId,
+      action: 'REFUND_COMPLETED',
+      entity: 'Refund',
+      entityId: id,
+      oldValues: { status: previousStatus },
+      newValues: {
+        status: RefundStatus.REFUNDED,
+        refundedById: actorId,
+        refundedAt: now.toISOString(),
+      },
       ipAddress,
       userAgent,
     });

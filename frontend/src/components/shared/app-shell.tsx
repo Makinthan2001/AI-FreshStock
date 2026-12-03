@@ -40,6 +40,7 @@ import { useAuth } from '../../lib/auth/auth-context';
 import { getNavItemsForRole, NavItem } from '../../lib/navigation';
 import { Button } from '../ui/button';
 import { NotificationBell } from './NotificationBell';
+import { ConfirmationDialog } from './confirmation-dialog';
 
 const ICON_MAP: Record<string, LucideIcon> = {
   LayoutDashboard,
@@ -80,6 +81,8 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // Load non-sensitive UI preference from localStorage on mount
   useEffect(() => {
@@ -251,7 +254,7 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => logout()}
+            onClick={() => setLogoutConfirmOpen(true)}
             className="flex items-center gap-2 text-[#64748B] hover:text-[#DC2626] hover:bg-red-50 rounded-xl"
             aria-label="Log out"
           >
@@ -357,6 +360,26 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
           </main>
         </div>
       </div>
+
+      <ConfirmationDialog
+        open={logoutConfirmOpen}
+        title="Confirm Logout"
+        description="Are you sure you want to log out of AI FreshStock?"
+        confirmLabel="Logout"
+        cancelLabel="Cancel"
+        destructive
+        loading={loggingOut}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={async () => {
+          setLoggingOut(true);
+          try {
+            await logout();
+          } finally {
+            setLoggingOut(false);
+            setLogoutConfirmOpen(false);
+          }
+        }}
+      />
     </div>
   );
 }

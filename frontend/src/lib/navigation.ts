@@ -48,6 +48,7 @@ export const CASHIER_NAV_ITEMS: NavItem[] = [
   { title: 'POS Checkout', href: '/pos', iconName: 'CreditCard', section: 'operations' },
   { title: 'Receipts', href: '/receipts', iconName: 'Receipt', section: 'operations' },
   { title: 'My Sales', href: '/sales', iconName: 'BarChart3', section: 'operations' },
+  { title: 'Refunds', href: '/cashier/refunds', iconName: 'RotateCcw', section: 'operations' },
   { title: 'Shift Summary', href: '/shift', iconName: 'Clock', section: 'operations' },
 ];
 
