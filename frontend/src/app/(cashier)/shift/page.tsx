@@ -46,11 +46,18 @@ export default function CashierShiftPage() {
 
   const openingFloat = parseFloat(openingFloatStr) || 0;
   const cashSales = shiftData ? parseFloat(String(shiftData.totalCashAmount)) || 0 : 0;
+  const cashRefunds = shiftData ? parseFloat(String(shiftData.cashRefundsAmount ?? 0)) || 0 : 0;
+  const netCashCollections = shiftData
+    ? parseFloat(String(shiftData.netCashCollections ?? cashSales - cashRefunds)) || 0
+    : 0;
   const cardSales = shiftData ? parseFloat(String(shiftData.totalSimulatedCardAmount)) || 0 : 0;
+  const cardRefunds = shiftData
+    ? parseFloat(String(shiftData.simulatedCardRefundsAmount ?? 0)) || 0
+    : 0;
   const totalRevenue = shiftData ? parseFloat(String(shiftData.totalSalesAmount)) || 0 : 0;
 
-  // Expected Cash = Opening Float + Cash Sales
-  const expectedCashInDrawer = openingFloat + cashSales;
+  // Expected Cash = Opening Float + Cash Sales - Completed Cash Refunds
+  const expectedCashInDrawer = openingFloat + cashSales - cashRefunds;
   const actualCash = actualCashStr ? parseFloat(actualCashStr) : null;
   const cashDifference = actualCash !== null ? actualCash - expectedCashInDrawer : null;
 
@@ -98,20 +105,7 @@ export default function CashierShiftPage() {
 
       {/* Metric Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Sales */}
-        <div className="p-5 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs space-y-1">
-          <span className="text-xs uppercase font-bold text-[#64748B] tracking-wider block">
-            Total Revenue
-          </span>
-          <div className="text-2xl font-black font-mono text-[#166534]">
-            LKR {totalRevenue.toFixed(2)}
-          </div>
-          <span className="text-[11px] text-[#64748B] font-mono">
-            {shiftData?.totalSalesCount || 0} completed checkouts
-          </span>
-        </div>
-
-        {/* Cash in Drawer */}
+        {/* Cash Sales */}
         <div className="p-5 rounded-2xl border border-[#DCFCE7] bg-[#DCFCE7]/20 shadow-xs space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-xs uppercase font-bold text-[#166534] tracking-wider">
@@ -123,7 +117,33 @@ export default function CashierShiftPage() {
             LKR {cashSales.toFixed(2)}
           </div>
           <span className="text-[11px] text-[#166534]/80 font-mono">
-            Physically received cash
+            {shiftData?.totalSalesCount || 0} completed checkouts
+          </span>
+        </div>
+
+        {/* Cash Refunds */}
+        <div className="p-5 rounded-2xl border border-rose-200 bg-rose-50/40 shadow-xs space-y-1">
+          <span className="text-xs uppercase font-bold text-rose-800 tracking-wider block">
+            Cash Refunds
+          </span>
+          <div className="text-2xl font-black font-mono text-rose-700">
+            LKR {cashRefunds.toFixed(2)}
+          </div>
+          <span className="text-[11px] text-rose-700/80 font-mono">
+            Paid from physical drawer
+          </span>
+        </div>
+
+        {/* Net Cash Collections */}
+        <div className="p-5 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs space-y-1">
+          <span className="text-xs uppercase font-bold text-[#64748B] tracking-wider block">
+            Net Cash Collections
+          </span>
+          <div className="text-2xl font-black font-mono text-[#166534]">
+            LKR {netCashCollections.toFixed(2)}
+          </div>
+          <span className="text-[11px] text-[#64748B] font-mono">
+            Cash Sales - Cash Refunds
           </span>
         </div>
 
@@ -136,23 +156,10 @@ export default function CashierShiftPage() {
             <CreditCard className="w-4 h-4 text-amber-700" />
           </div>
           <div className="text-2xl font-black font-mono text-amber-900">
-            LKR {cardSales.toFixed(2)}
+            LKR {(cardSales - cardRefunds).toFixed(2)}
           </div>
           <span className="text-[10px] text-amber-800 font-mono block">
-            ⚠️ Simulated Electronic Tap
-          </span>
-        </div>
-
-        {/* Items & Net Weight */}
-        <div className="p-5 rounded-2xl border border-[#E2E8F0] bg-white shadow-xs space-y-1">
-          <span className="text-xs uppercase font-bold text-[#64748B] tracking-wider block">
-            Produce Dispensed
-          </span>
-          <div className="text-2xl font-black font-mono text-[#166534]">
-            {shiftData ? Number(shiftData.totalWeightSoldKg).toFixed(2) : '0.00'} kg
-          </div>
-          <span className="text-[11px] text-[#64748B] font-mono">
-            {shiftData?.totalItemsSold || 0} weighing labels sold
+            Gross {cardSales.toFixed(2)} • Refunds {cardRefunds.toFixed(2)}
           </span>
         </div>
       </div>
@@ -193,7 +200,7 @@ export default function CashierShiftPage() {
               LKR {expectedCashInDrawer.toFixed(2)}
             </div>
             <span className="text-[11px] text-[#64748B] block font-mono">
-              Float ({openingFloat.toFixed(2)}) + Cash Sales ({cashSales.toFixed(2)})
+              Float ({openingFloat.toFixed(2)}) + Cash Sales ({cashSales.toFixed(2)}) - Cash Refunds ({cashRefunds.toFixed(2)})
             </span>
           </div>
 

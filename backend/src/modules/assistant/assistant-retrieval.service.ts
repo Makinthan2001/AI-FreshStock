@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ForecastRunStatus } from '@prisma/client';
+import { ForecastRunStatus, PaymentMethod, RefundStatus, SaleStatus } from '@prisma/client';
 import { PrismaService } from '../../lib/prisma/prisma.service.js';
 import { AssistantScope } from './dto/ask-assistant.dto.js';
 import { sanitizeUntrustedText } from './assistant-validator.js';
@@ -57,6 +57,20 @@ export interface VerifiedAssistantContext {
       grossProfit: number;
     }>;
   } | null;
+  salesAndRefundsSummary: {
+    completedSalesCount: number;
+    grossSalesLkr: number;
+    completedRefundsCount: number;
+    completedRefundsLkr: number;
+    netRevenueLkr: number;
+    cashRefundsLkr: number;
+    simulatedCardRefundsLkr: number;
+    unknownMethodRefundsLkr: number;
+    pendingRefundRequestsCount: number;
+    pendingRefundRequestsLkr: number;
+    approvedAwaitingRefundCount: number;
+    approvedAwaitingRefundLkr: number;
+  };
 }
 
 @Injectable()
@@ -76,7 +90,7 @@ export class AssistantRetrievalService {
 
     const productFilter = productId ? { id: productId, isActive: true } : { isActive: true };
 
-    const [activeProductCount, expiringBatchesRaw, latestForecastRun, latestRecommendations, latestSim] =
+    const [activeProductCount, expiringBatchesRaw, latestForecastRun, latestRecommendations, latestSim, salesAgg, refundRows] =
       await Promise.all([
         this.prisma.product.count({ where: { isActive: true } }),
         scope === AssistantScope.ALL || scope === AssistantScope.EXPIRY
@@ -127,6 +141,18 @@ export class AssistantRetrievalService {
               },
             })
           : Promise.resolve(null),
+        typeof (this.prisma as any).sale?.aggregate === 'function'
+          ? this.prisma.sale.aggregate({
+              where: { status: SaleStatus.COMPLETED },
+              _sum: { totalAmount: true },
+              _count: true,
+            })
+          : Promise.resolve({ _sum: { totalAmount: 0 }, _count: 0 }),
+        typeof (this.prisma as any).refund?.findMany === 'function'
+          ? this.prisma.refund.findMany({
+              select: { amount: true, status: true, refundMethod: true },
+            })
+          : Promise.resolve([]),
       ]);
 
     const expiringBatches = expiringBatchesRaw.map((b) => {
@@ -196,6 +222,51 @@ export class AssistantRetrievalService {
         }
       : null;
 
+    const grossSalesLkr = Number(Number(salesAgg?._sum?.totalAmount ?? 0).toFixed(2));
+    const completedSalesCount = Number(salesAgg?._count ?? 0);
+
+    let completedRefundsCount = 0;
+    let completedRefundsLkr = 0;
+    let cashRefundsLkr = 0;
+    let simulatedCardRefundsLkr = 0;
+    let unknownMethodRefundsLkr = 0;
+    let pendingRefundRequestsCount = 0;
+    let pendingRefundRequestsLkr = 0;
+    let approvedAwaitingRefundCount = 0;
+    let approvedAwaitingRefundLkr = 0;
+
+    for (const r of refundRows) {
+      const amt = Number(r.amount || 0);
+      if (r.status === RefundStatus.REFUNDED) {
+        completedRefundsCount += 1;
+        completedRefundsLkr += amt;
+        if (r.refundMethod === PaymentMethod.CASH) cashRefundsLkr += amt;
+        else if (r.refundMethod === PaymentMethod.SIMULATED) simulatedCardRefundsLkr += amt;
+        else unknownMethodRefundsLkr += amt;
+      } else if (r.status === RefundStatus.REQUESTED) {
+        pendingRefundRequestsCount += 1;
+        pendingRefundRequestsLkr += amt;
+      } else if (r.status === RefundStatus.APPROVED) {
+        approvedAwaitingRefundCount += 1;
+        approvedAwaitingRefundLkr += amt;
+      }
+    }
+
+    const salesAndRefundsSummary = {
+      completedSalesCount,
+      grossSalesLkr,
+      completedRefundsCount,
+      completedRefundsLkr: Number(completedRefundsLkr.toFixed(2)),
+      netRevenueLkr: Number((grossSalesLkr - completedRefundsLkr).toFixed(2)),
+      cashRefundsLkr: Number(cashRefundsLkr.toFixed(2)),
+      simulatedCardRefundsLkr: Number(simulatedCardRefundsLkr.toFixed(2)),
+      unknownMethodRefundsLkr: Number(unknownMethodRefundsLkr.toFixed(2)),
+      pendingRefundRequestsCount,
+      pendingRefundRequestsLkr: Number(pendingRefundRequestsLkr.toFixed(2)),
+      approvedAwaitingRefundCount,
+      approvedAwaitingRefundLkr: Number(approvedAwaitingRefundLkr.toFixed(2)),
+    };
+
     // Suppress unused variable warning for productFilter
     void productFilter;
 
@@ -210,6 +281,7 @@ export class AssistantRetrievalService {
       latestForecast,
       latestReplenishment,
       latestSimulation,
+      salesAndRefundsSummary,
     };
   }
 }

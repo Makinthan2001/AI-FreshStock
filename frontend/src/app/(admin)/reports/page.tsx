@@ -252,67 +252,73 @@ export default function ReportsPage() {
           {/* TAB 1: SALES */}
           {activeTab === 'sales' && salesData && (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="rounded-xl border bg-card p-5 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-muted-foreground">Total Revenue</span>
-                    <div className="rounded-lg bg-emerald-100 p-2 text-emerald-700">
-                      <DollarSign className="h-5 w-5" />
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <h3 className="text-2xl font-bold">LKR {salesData.summary?.totalRevenue || '0.00'}</h3>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {salesData.summary?.totalSalesCount || 0} completed transactions
-                    </p>
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+                <div className="rounded-xl border bg-card p-4 shadow-sm">
+                  <span className="text-xs font-medium text-muted-foreground">Gross Sales</span>
+                  <h3 className="text-xl font-bold mt-2">
+                    LKR {salesData.summary?.grossRevenue || salesData.summary?.totalRevenue || '0.00'}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    {salesData.summary?.totalSalesCount || 0} completed sales
+                  </p>
                 </div>
 
-                <div className="rounded-xl border bg-card p-5 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-muted-foreground">Cash Revenue</span>
-                    <div className="rounded-lg bg-blue-100 p-2 text-blue-700">
-                      <ShoppingBag className="h-5 w-5" />
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <h3 className="text-2xl font-bold">LKR {salesData.summary?.totalCash || '0.00'}</h3>
-                    <p className="text-xs text-muted-foreground mt-1">Cash drawer takings</p>
-                  </div>
+                <div className="rounded-xl border bg-card p-4 shadow-sm">
+                  <span className="text-xs font-medium text-muted-foreground">Completed Refunds</span>
+                  <h3 className="text-xl font-bold text-amber-700 mt-2">
+                    LKR {salesData.summary?.completedRefunds || '0.00'}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    {salesData.summary?.completedRefundsCount || 0} refunded payouts
+                  </p>
                 </div>
 
-                <div className="rounded-xl border bg-card p-5 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-muted-foreground">Card / Simulated</span>
-                    <div className="rounded-lg bg-purple-100 p-2 text-purple-700">
-                      <DollarSign className="h-5 w-5" />
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <h3 className="text-2xl font-bold">
-                      LKR {salesData.summary?.totalSimulatedCard || '0.00'}
-                    </h3>
-                    <p className="text-xs text-muted-foreground mt-1">Simulated electronic payments</p>
-                  </div>
+                <div className="rounded-xl border bg-card p-4 shadow-sm border-emerald-200 bg-emerald-50/30">
+                  <span className="text-xs font-semibold text-emerald-800">Net Revenue</span>
+                  <h3 className="text-xl font-bold text-emerald-700 mt-2">
+                    LKR {salesData.summary?.netRevenue || salesData.summary?.totalRevenue || '0.00'}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    Gross Sales - Completed Refunds
+                  </p>
                 </div>
 
-                <div className="rounded-xl border bg-card p-5 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-muted-foreground">Total Volume Sold</span>
-                    <div className="rounded-lg bg-amber-100 p-2 text-amber-700">
-                      <Scale className="h-5 w-5" />
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <h3 className="text-2xl font-bold">
-                      {salesData.summary?.totalWeightKg || '0.000'} kg
-                    </h3>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {salesData.summary?.totalItemsCount || 0} items weighed & sold
-                    </p>
-                  </div>
+                <div className="rounded-xl border bg-card p-4 shadow-sm">
+                  <span className="text-xs font-medium text-muted-foreground">Net Cash</span>
+                  <h3 className="text-xl font-bold mt-2">
+                    LKR {salesData.summary?.netCash || salesData.summary?.totalCash || '0.00'}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    Cash Refunds: LKR {salesData.summary?.cashRefunds || '0.00'}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border bg-card p-4 shadow-sm">
+                  <span className="text-xs font-medium text-muted-foreground">Net Simulated Card</span>
+                  <h3 className="text-xl font-bold mt-2">
+                    LKR {salesData.summary?.netSimulatedCard || salesData.summary?.totalSimulatedCard || '0.00'}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    Card Refunds: LKR {salesData.summary?.simulatedCardRefunds || '0.00'}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border bg-card p-4 shadow-sm">
+                  <span className="text-xs font-medium text-muted-foreground">Total Volume Sold</span>
+                  <h3 className="text-xl font-bold mt-2">
+                    {salesData.summary?.totalWeightKg || '0.000'} kg
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    {salesData.summary?.totalItemsCount || 0} items weighed &amp; sold
+                  </p>
                 </div>
               </div>
+
+              {Number(salesData.summary?.unknownMethodRefunds || 0) > 0 && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+                  Note: Includes LKR {salesData.summary.unknownMethodRefunds} in historical REFUNDED records with unknown payout method (deducted from Net Revenue, not from Cash or Simulated Card).
+                </div>
+              )}
 
               {/* Sales Table */}
               <div className="rounded-xl border bg-card overflow-hidden">

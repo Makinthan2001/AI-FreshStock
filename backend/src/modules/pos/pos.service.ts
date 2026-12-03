@@ -11,6 +11,7 @@ import {
   PaymentMethod,
   PaymentStatus,
   Prisma,
+  RefundStatus,
   Role,
   SaleStatus,
 } from '@prisma/client';
@@ -725,6 +726,7 @@ export class PosService {
               amount: true,
               status: true,
               reason: true,
+              refundMethod: true,
               refundedAt: true,
               createdAt: true,
               refundedBy: {
@@ -816,6 +818,7 @@ export class PosService {
               amount: true,
               status: true,
               reason: true,
+              refundMethod: true,
               refundedAt: true,
               createdAt: true,
               refundedBy: {
@@ -918,33 +921,49 @@ export class PosService {
       where.cashierId = targetCashierId;
     }
 
-    const [completedSales, cancelledSalesCount, cashierUser] = await Promise.all([
-      this.prisma.sale.findMany({
-        where,
-        include: {
-          items: true,
-          payments: {
-            where: { status: PaymentStatus.PAID },
+    const [completedSales, cancelledSalesCount, cashierUser, completedRefunds] =
+      await Promise.all([
+        this.prisma.sale.findMany({
+          where,
+          include: {
+            items: true,
+            payments: {
+              where: { status: PaymentStatus.PAID },
+            },
           },
-        },
-      }),
-      this.prisma.sale.count({
-        where: {
-          ...(targetCashierId ? { cashierId: targetCashierId } : {}),
-          status: SaleStatus.CANCELLED,
-          cancelledAt: {
-            gte: startOfDay,
-            lte: endOfDay,
+        }),
+        this.prisma.sale.count({
+          where: {
+            ...(targetCashierId ? { cashierId: targetCashierId } : {}),
+            status: SaleStatus.CANCELLED,
+            cancelledAt: {
+              gte: startOfDay,
+              lte: endOfDay,
+            },
           },
-        },
-      }),
-      targetCashierId
-        ? this.prisma.user.findUnique({
-            where: { id: targetCashierId },
-            select: { id: true, username: true, fullName: true, role: true },
-          })
-        : null,
-    ]);
+        }),
+        targetCashierId
+          ? this.prisma.user.findUnique({
+              where: { id: targetCashierId },
+              select: { id: true, username: true, fullName: true, role: true },
+            })
+          : null,
+        this.prisma.refund.findMany({
+          where: {
+            status: RefundStatus.REFUNDED,
+            refundedAt: {
+              gte: startOfDay,
+              lte: endOfDay,
+            },
+            ...(targetCashierId ? { refundedById: targetCashierId } : {}),
+          },
+          select: {
+            id: true,
+            amount: true,
+            refundMethod: true,
+          },
+        }),
+      ]);
 
     let totalSalesAmount = new Prisma.Decimal(0);
     let totalCashAmount = new Prisma.Decimal(0);
@@ -969,13 +988,42 @@ export class PosService {
       }
     }
 
+    let totalCompletedRefunds = new Prisma.Decimal(0);
+    let cashRefunds = new Prisma.Decimal(0);
+    let simulatedCardRefunds = new Prisma.Decimal(0);
+    let unknownMethodRefunds = new Prisma.Decimal(0);
+
+    for (const r of completedRefunds) {
+      const amt = new Prisma.Decimal(r.amount);
+      totalCompletedRefunds = totalCompletedRefunds.add(amt);
+      if (r.refundMethod === PaymentMethod.CASH) {
+        cashRefunds = cashRefunds.add(amt);
+      } else if (r.refundMethod === PaymentMethod.SIMULATED) {
+        simulatedCardRefunds = simulatedCardRefunds.add(amt);
+      } else {
+        unknownMethodRefunds = unknownMethodRefunds.add(amt);
+      }
+    }
+
+    const netCashCollections = totalCashAmount.sub(cashRefunds);
+    const netSimulatedCardAmount = totalSimulatedCardAmount.sub(simulatedCardRefunds);
+    const netSalesAmount = totalSalesAmount.sub(totalCompletedRefunds);
+
     return {
       shiftDate: startOfDay.toISOString().slice(0, 10),
       cashier: cashierUser,
       totalSalesCount: completedSales.length,
+      completedRefundsCount: completedRefunds.length,
       totalSalesAmount: totalSalesAmount.toFixed(2),
+      completedRefundsAmount: totalCompletedRefunds.toFixed(2),
+      netSalesAmount: netSalesAmount.toFixed(2),
       totalCashAmount: totalCashAmount.toFixed(2),
+      cashRefundsAmount: cashRefunds.toFixed(2),
+      netCashCollections: netCashCollections.toFixed(2),
       totalSimulatedCardAmount: totalSimulatedCardAmount.toFixed(2),
+      simulatedCardRefundsAmount: simulatedCardRefunds.toFixed(2),
+      netSimulatedCardAmount: netSimulatedCardAmount.toFixed(2),
+      unknownMethodRefundsAmount: unknownMethodRefunds.toFixed(2),
       totalItemsSold,
       totalWeightSoldKg: totalWeightSoldKg.toFixed(3),
       cancelledSalesCount,

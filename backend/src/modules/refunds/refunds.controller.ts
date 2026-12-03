@@ -16,7 +16,7 @@ import { RefundStatus, Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { RefundsService } from './refunds.service.js';
-import { CreateRefundDto, RejectRefundDto } from './dto/refund.dto.js';
+import { CreateRefundDto, RejectRefundDto, CompleteRefundDto } from './dto/refund.dto.js';
 
 @Controller('refunds')
 export class RefundsController {
@@ -79,12 +79,20 @@ export class RefundsController {
   @Roles(Role.ADMIN, Role.CASHIER)
   async complete(
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CompleteRefundDto,
     @CurrentUser('id') actorId: string,
     @CurrentUser('role') actorRole: Role,
     @Req() req: Request,
   ) {
     const ipAddress = req.ip || (req.headers['x-forwarded-for'] as string);
     const userAgent = req.headers['user-agent'];
-    return this.refundsService.complete(id, actorId, actorRole, ipAddress, userAgent);
+    return this.refundsService.complete(
+      id,
+      dto.refundMethod,
+      actorId,
+      actorRole,
+      ipAddress,
+      userAgent,
+    );
   }
 }

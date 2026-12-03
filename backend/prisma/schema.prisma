@@ -416,6 +416,7 @@ model Refund {
   approvedBy   User?        @relation("RefundApprovedBy", fields: [approvedById], references: [id])
   refundedById String?      @db.Uuid
   refundedBy   User?        @relation("RefundCompletedBy", fields: [refundedById], references: [id])
+  refundMethod PaymentMethod?
   refundedAt   DateTime?    @db.Timestamptz
   createdAt    DateTime     @default(now()) @db.Timestamptz
   updatedAt    DateTime     @updatedAt @db.Timestamptz

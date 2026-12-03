@@ -28,8 +28,11 @@ import { getNotifications } from '@/lib/api/notifications';
 import { getAuditLogs } from '@/lib/api/audit';
 
 interface DashboardState {
-  totalRevenueLkr: number;
-  todaySalesLkr: number;
+  grossSalesLkr: number;
+  completedRefundsLkr: number;
+  netRevenueLkr: number;
+  todayNetRevenueLkr: number;
+  todayCompletedRefundsLkr: number;
   todaySalesCount: number;
   totalSalesCount: number;
   totalProducts: number;
@@ -122,10 +125,13 @@ export default function AdminDashboardPage() {
         salesRes?.dailyBreakdown || salesRes?.daily || [];
 
       setData({
-        totalRevenueLkr: Number(salesRes?.summary?.totalRevenue ?? salesRes?.totalRevenue ?? 0),
-        todaySalesLkr: Number(todaySalesRes?.summary?.totalRevenue ?? todaySalesRes?.totalRevenue ?? 0),
-        todaySalesCount: Number(todaySalesRes?.summary?.totalSales ?? todaySalesRes?.totalCount ?? 0),
-        totalSalesCount: Number(salesRes?.summary?.totalSales ?? salesRes?.totalCount ?? 0),
+        grossSalesLkr: Number(salesRes?.summary?.grossRevenue ?? salesRes?.summary?.totalRevenue ?? 0),
+        completedRefundsLkr: Number(salesRes?.summary?.completedRefunds ?? 0),
+        netRevenueLkr: Number(salesRes?.summary?.netRevenue ?? salesRes?.summary?.totalRevenue ?? 0),
+        todayNetRevenueLkr: Number(todaySalesRes?.summary?.netRevenue ?? todaySalesRes?.summary?.totalRevenue ?? 0),
+        todayCompletedRefundsLkr: Number(todaySalesRes?.summary?.completedRefunds ?? 0),
+        todaySalesCount: Number(todaySalesRes?.summary?.totalSalesCount ?? todaySalesRes?.summary?.totalSales ?? 0),
+        totalSalesCount: Number(salesRes?.summary?.totalSalesCount ?? salesRes?.summary?.totalSales ?? 0),
         totalProducts: Number(invRes?.summary?.activeProducts ?? invItems.length ?? 0),
         availableStockKg: Number(invRes?.summary?.totalStockKg ?? invRes?.totalStockKg ?? 0),
         inventoryValueLkr: Number(invRes?.summary?.totalValuation ?? invRes?.totalValuation ?? 0),
@@ -204,20 +210,36 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* 6 Summary Stat Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      {/* Summary Stat Cards */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-4">
         <StatCard
-          title="Total Revenue"
-          value={`LKR ${(data?.totalRevenueLkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          title="Gross Sales"
+          value={`LKR ${(data?.grossSalesLkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           subtitle={`${data?.totalSalesCount || 0} completed sales`}
           icon={CreditCard}
+          tone="slate"
+          loading={loading}
+        />
+        <StatCard
+          title="Completed Refunds"
+          value={`LKR ${(data?.completedRefundsLkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          subtitle="REFUNDED payouts"
+          icon={AlertTriangle}
+          tone={(data?.completedRefundsLkr || 0) > 0 ? 'amber' : 'slate'}
+          loading={loading}
+        />
+        <StatCard
+          title="Net Revenue"
+          value={`LKR ${(data?.netRevenueLkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          subtitle="Gross - Completed Refunds"
+          icon={TrendingUp}
           tone="green"
           loading={loading}
         />
         <StatCard
-          title="Today's Sales"
-          value={`LKR ${(data?.todaySalesLkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-          subtitle={`${data?.todaySalesCount || 0} today`}
+          title="Today's Net Revenue"
+          value={`LKR ${(data?.todayNetRevenueLkr || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          subtitle={`${data?.todaySalesCount || 0} sales today`}
           icon={ShoppingBag}
           tone="blue"
           loading={loading}
@@ -311,7 +333,7 @@ export default function AdminDashboardPage() {
             <div className="h-44 animate-pulse rounded-lg bg-slate-100" />
           ) : !data || data.dailySalesBars.length === 0 ? (
             <div className="py-10 text-center text-xs text-[#64748B] space-y-1">
-              <p>Total recorded POS revenue: <strong className="text-[#1E293B]">LKR {(data?.totalRevenueLkr || 0).toFixed(2)}</strong></p>
+              <p>Net POS revenue: <strong className="text-[#1E293B]">LKR {(data?.netRevenueLkr || 0).toFixed(2)}</strong> (Gross LKR {(data?.grossSalesLkr || 0).toFixed(2)} − Refunds LKR {(data?.completedRefundsLkr || 0).toFixed(2)})</p>
               <p>Daily bar breakdown populates as POS sales are completed across days.</p>
             </div>
           ) : (

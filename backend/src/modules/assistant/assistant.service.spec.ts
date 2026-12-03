@@ -45,6 +45,20 @@ describe('AssistantService & Validator (FR-057)', () => {
       items: [],
     },
     latestSimulation: null,
+    salesAndRefundsSummary: {
+      completedSalesCount: 2,
+      grossSalesLkr: 1650,
+      completedRefundsCount: 1,
+      completedRefundsLkr: 40,
+      netRevenueLkr: 1610,
+      cashRefundsLkr: 0,
+      simulatedCardRefundsLkr: 40,
+      unknownMethodRefundsLkr: 0,
+      pendingRefundRequestsCount: 1,
+      pendingRefundRequestsLkr: 50,
+      approvedAwaitingRefundCount: 0,
+      approvedAwaitingRefundLkr: 0,
+    },
   };
 
   let mockRetrieval: any;
@@ -165,5 +179,25 @@ describe('AssistantService & Validator (FR-057)', () => {
     await expect(
       service.ask({ question: 'Status 16?' }, 'rate-limit-user'),
     ).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('distinguishes Gross Sales, Completed Refunds, Net Revenue, and Pending/Approved requests in deterministic summary', async () => {
+    mockOpenAi.createChatCompletion.mockResolvedValue({
+      success: false,
+      content: '',
+      model: 'deterministic-fallback',
+      providerAvailable: false,
+    });
+
+    const res = await service.ask(
+      { question: 'What is our sales and refund status?' },
+      'admin-sales-summary',
+    );
+
+    expect(res.usedFallback).toBe(true);
+    expect(res.answer).toContain('Gross Sales LKR 1650.00');
+    expect(res.answer).toContain('Completed Refunds LKR 40.00 (1 refunded)');
+    expect(res.answer).toContain('Net Revenue LKR 1610.00');
+    expect(res.answer).toContain('Pending approval: 1 (LKR 50.00)');
   });
 });

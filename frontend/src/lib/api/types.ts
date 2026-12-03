@@ -445,6 +445,7 @@ export interface SaleRefundSummary {
   amount: string | number;
   status: 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'REFUNDED';
   reason: string;
+  refundMethod?: PaymentMethod | null;
   refundedAt?: string | null;
   createdAt: string;
   refundedBy?: {
@@ -496,9 +497,17 @@ export interface ShiftSummary {
     role?: Role;
   } | null;
   totalSalesCount: number;
+  completedRefundsCount?: number;
   totalSalesAmount: string | number;
+  completedRefundsAmount?: string | number;
+  netSalesAmount?: string | number;
   totalCashAmount: string | number;
+  cashRefundsAmount?: string | number;
+  netCashCollections?: string | number;
   totalSimulatedCardAmount: string | number;
+  simulatedCardRefundsAmount?: string | number;
+  netSimulatedCardAmount?: string | number;
+  unknownMethodRefundsAmount?: string | number;
   totalItemsSold: number;
   totalWeightSoldKg: string | number;
   cancelledSalesCount: number;

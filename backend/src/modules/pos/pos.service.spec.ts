@@ -11,6 +11,7 @@ import {
   PaymentMethod,
   PaymentStatus,
   Prisma,
+  RefundStatus,
   Role,
   SaleStatus,
 } from '@prisma/client';
@@ -63,6 +64,9 @@ describe('PosService (Unit Tests)', () => {
       },
       user: {
         findUnique: vi.fn(),
+      },
+      refund: {
+        findMany: vi.fn().mockResolvedValue([]),
       },
       $transaction: vi.fn(async (cb) => cb(mockPrisma)),
       $queryRaw: vi.fn(),
@@ -538,6 +542,70 @@ describe('PosService (Unit Tests)', () => {
           }),
         }),
       );
+    });
+  });
+
+  describe('getShiftSummary (Cash Drawer Refund Integration)', () => {
+    it('subtracts only completed CASH refunds from netCashCollections and excludes SIMULATED/unknown from drawer', async () => {
+      mockPrisma.sale.findMany.mockResolvedValue([
+        {
+          id: 's1',
+          totalAmount: new Prisma.Decimal('1410.00'),
+          items: [{ weightKg: new Prisma.Decimal('1.000') }],
+          payments: [
+            {
+              paymentMethod: PaymentMethod.CASH,
+              status: PaymentStatus.PAID,
+              amount: new Prisma.Decimal('1410.00'),
+            },
+          ],
+        },
+        {
+          id: 's2',
+          totalAmount: new Prisma.Decimal('240.00'),
+          items: [{ weightKg: new Prisma.Decimal('0.500') }],
+          payments: [
+            {
+              paymentMethod: PaymentMethod.SIMULATED,
+              status: PaymentStatus.PAID,
+              amount: new Prisma.Decimal('240.00'),
+            },
+          ],
+        },
+      ]);
+
+      mockPrisma.refund.findMany.mockResolvedValue([
+        { amount: new Prisma.Decimal('100.00'), refundMethod: PaymentMethod.CASH },
+        { amount: new Prisma.Decimal('40.00'), refundMethod: PaymentMethod.SIMULATED },
+        { amount: new Prisma.Decimal('25.00'), refundMethod: null },
+      ]);
+
+      const summary = await service.getShiftSummary({}, 'cashier-1', Role.CASHIER);
+
+      expect(mockPrisma.refund.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: RefundStatus.REFUNDED,
+            refundedById: 'cashier-1',
+            refundedAt: expect.objectContaining({
+              gte: expect.any(Date),
+              lte: expect.any(Date),
+            }),
+          }),
+        }),
+      );
+
+      expect(summary.totalSalesAmount).toBe('1650.00');
+      expect(summary.completedRefundsCount).toBe(3);
+      expect(summary.completedRefundsAmount).toBe('165.00');
+      expect(summary.netSalesAmount).toBe('1485.00');
+      expect(summary.totalCashAmount).toBe('1410.00');
+      expect(summary.cashRefundsAmount).toBe('100.00');
+      expect(summary.netCashCollections).toBe('1310.00');
+      expect(summary.totalSimulatedCardAmount).toBe('240.00');
+      expect(summary.simulatedCardRefundsAmount).toBe('40.00');
+      expect(summary.netSimulatedCardAmount).toBe('200.00');
+      expect(summary.unknownMethodRefundsAmount).toBe('25.00');
     });
   });
 });

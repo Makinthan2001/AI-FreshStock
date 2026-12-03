@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Prisma, RefundStatus, Role, SaleStatus } from '@prisma/client';
+import { PaymentMethod, Prisma, RefundStatus, Role, SaleStatus } from '@prisma/client';
 import { PrismaService } from '../../lib/prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { CreateRefundDto } from './dto/refund.dto.js';
@@ -234,11 +234,21 @@ export class RefundsService {
 
   async complete(
     id: string,
+    refundMethod: PaymentMethod,
     actorId: string,
     actorRole: Role,
     ipAddress?: string,
     userAgent?: string,
   ) {
+    if (
+      refundMethod !== PaymentMethod.CASH &&
+      refundMethod !== PaymentMethod.SIMULATED
+    ) {
+      throw new UnprocessableEntityException(
+        'refundMethod must be CASH or SIMULATED',
+      );
+    }
+
     const now = new Date();
 
     const { previousStatus, updated } = await this.prisma.$transaction(async (tx) => {
@@ -283,6 +293,7 @@ export class RefundsService {
         where: { id },
         data: {
           status: RefundStatus.REFUNDED,
+          refundMethod,
           refundedById: actorId,
           refundedAt: now,
         },
@@ -305,6 +316,7 @@ export class RefundsService {
       oldValues: { status: previousStatus },
       newValues: {
         status: RefundStatus.REFUNDED,
+        refundMethod,
         refundedById: actorId,
         refundedAt: now.toISOString(),
       },

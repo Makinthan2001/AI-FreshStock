@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Prisma, RefundStatus, Role, SaleStatus } from '@prisma/client';
+import { PaymentMethod, Prisma, RefundStatus, Role, SaleStatus } from '@prisma/client';
 import { RefundsService } from './refunds.service.js';
 import { PrismaService } from '../../lib/prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -183,14 +183,37 @@ describe('RefundsService (Unit Tests)', () => {
     mockPrisma.refund.update.mockResolvedValueOnce({
       id: 'ref-1',
       status: RefundStatus.REFUNDED,
+      refundMethod: PaymentMethod.CASH,
       refundedById: 'cashier-1',
       refundedAt: new Date(),
     });
 
-    const completed = await service.complete('ref-1', 'cashier-1', Role.CASHIER);
+    const completed = await service.complete(
+      'ref-1',
+      PaymentMethod.CASH,
+      'cashier-1',
+      Role.CASHIER,
+    );
     expect(completed.status).toBe(RefundStatus.REFUNDED);
+    expect(completed.refundMethod).toBe(PaymentMethod.CASH);
+    expect(mockPrisma.refund.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: RefundStatus.REFUNDED,
+          refundMethod: PaymentMethod.CASH,
+          refundedById: 'cashier-1',
+        }),
+      }),
+    );
     expect(mockAudit.record).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'REFUND_COMPLETED', entity: 'Refund' }),
+      expect.objectContaining({
+        action: 'REFUND_COMPLETED',
+        entity: 'Refund',
+        newValues: expect.objectContaining({
+          status: RefundStatus.REFUNDED,
+          refundMethod: PaymentMethod.CASH,
+        }),
+      }),
     );
 
     // 2. Duplicate completion (already REFUNDED)
@@ -201,7 +224,7 @@ describe('RefundsService (Unit Tests)', () => {
       sale: { id: 'sale-1', saleNumber: 'SALE-1', cashierId: 'cashier-1' },
     });
     await expect(
-      service.complete('ref-1', 'cashier-1', Role.CASHIER),
+      service.complete('ref-1', PaymentMethod.CASH, 'cashier-1', Role.CASHIER),
     ).rejects.toThrow(ConflictException);
 
     // 3. Invalid transition (REQUESTED or REJECTED)
@@ -212,7 +235,7 @@ describe('RefundsService (Unit Tests)', () => {
       sale: { id: 'sale-1', saleNumber: 'SALE-1', cashierId: 'cashier-1' },
     });
     await expect(
-      service.complete('ref-2', 'cashier-1', Role.CASHIER),
+      service.complete('ref-2', PaymentMethod.SIMULATED, 'cashier-1', Role.CASHIER),
     ).rejects.toThrow(ConflictException);
 
     // 4. Cross-cashier forbidden
@@ -223,7 +246,7 @@ describe('RefundsService (Unit Tests)', () => {
       sale: { id: 'sale-2', saleNumber: 'SALE-2', cashierId: 'other-cashier' },
     });
     await expect(
-      service.complete('ref-3', 'cashier-1', Role.CASHIER),
+      service.complete('ref-3', PaymentMethod.CASH, 'cashier-1', Role.CASHIER),
     ).rejects.toThrow(ForbiddenException);
   });
 });

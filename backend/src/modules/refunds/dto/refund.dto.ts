@@ -1,4 +1,5 @@
 import {
+  IsEnum,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -9,6 +10,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { PaymentMethod } from '@prisma/client';
 
 export class CreateRefundDto {
   @IsUUID('4', { message: 'saleId must be a valid UUID' })
@@ -36,4 +38,12 @@ export class RejectRefundDto {
   @IsString()
   @MaxLength(300)
   note?: string;
+}
+
+export class CompleteRefundDto {
+  @IsEnum(PaymentMethod, {
+    message: 'refundMethod must be CASH or SIMULATED',
+  })
+  @IsNotEmpty({ message: 'refundMethod is required' })
+  refundMethod!: PaymentMethod;
 }

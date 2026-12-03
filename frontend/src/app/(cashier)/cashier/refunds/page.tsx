@@ -5,7 +5,6 @@ import { RoleGuard } from '@/components/shared/role-guard';
 import { PageHeader } from '@/components/shared/page-header';
 import { EmptyState } from '@/components/shared/empty-state';
 import { StatCard } from '@/components/shared/stat-card';
-import { ConfirmationDialog } from '@/components/shared/confirmation-dialog';
 import { RequestRefundModal } from '@/components/pos/request-refund-modal';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,7 +26,7 @@ import {
   RefundStatus,
 } from '@/lib/api/refunds';
 import { getSales } from '@/lib/api/pos';
-import { Sale } from '@/lib/api/types';
+import { PaymentMethod, Sale } from '@/lib/api/types';
 
 type FilterTab = 'ALL' | RefundStatus;
 
@@ -64,6 +63,7 @@ export default function CashierRefundsPage() {
 
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [completeTarget, setCompleteTarget] = useState<RefundRecord | null>(null);
+  const [selectedRefundMethod, setSelectedRefundMethod] = useState<PaymentMethod | ''>('');
   const [completing, setCompleting] = useState(false);
 
   const fetchData = useCallback(async () => {
@@ -316,7 +316,8 @@ export default function CashierRefundsPage() {
                           </span>
                           {r.status === 'REFUNDED' && r.refundedAt && (
                             <div className="text-[10px] text-[#64748B] mt-0.5 font-mono">
-                              Completed {new Date(r.refundedAt).toLocaleDateString()}
+                              {r.refundMethod ? `${r.refundMethod} • ` : 'Method Unknown • '}
+                              {new Date(r.refundedAt).toLocaleDateString()}
                             </div>
                           )}
                         </td>
@@ -328,6 +329,7 @@ export default function CashierRefundsPage() {
                               onClick={() => {
                                 setError(null);
                                 setSuccessMsg(null);
+                                setSelectedRefundMethod('');
                                 setCompleteTarget(r);
                               }}
                               className="h-7 px-2.5 text-xs font-semibold border-blue-300 bg-blue-50/70 text-blue-800 hover:bg-blue-100"
@@ -363,38 +365,113 @@ export default function CashierRefundsPage() {
         )}
 
         {completeTarget && (
-          <ConfirmationDialog
-            open={!!completeTarget}
-            title="Confirm Refund Completion"
-            description={`Confirm that the customer has actually received LKR ${Number(
-              completeTarget.amount,
-            ).toFixed(2)} for ${completeTarget.refundNumber}. This records a manually completed refund and does not process a real bank or card payout.`}
-            confirmLabel="Complete Refund"
-            cancelLabel="Cancel"
-            loading={completing}
-            onCancel={() => setCompleteTarget(null)}
-            onConfirm={async () => {
-              setCompleting(true);
-              setError(null);
-              try {
-                const completed = await completeRefund(completeTarget.id);
-                setCompleteTarget(null);
-                setSuccessMsg(
-                  `Refund ${completed.refundNumber} (LKR ${Number(completed.amount).toFixed(2)}) recorded as Refunded.`,
-                );
-                await fetchData();
-              } catch (err: unknown) {
-                setError(
-                  err instanceof Error
-                    ? err.message
-                    : 'Failed to complete refund',
-                );
-                setCompleteTarget(null);
-              } finally {
-                setCompleting(false);
-              }
-            }}
-          />
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="complete-refund-title"
+          >
+            <div className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-xl space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <h3 id="complete-refund-title" className="text-base font-semibold text-[#1E293B]">
+                  Confirm Refund Completion
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setCompleteTarget(null)}
+                  disabled={completing}
+                  className="rounded-md p-1 text-[#64748B] hover:text-[#1E293B]"
+                  aria-label="Close dialog"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <p className="text-xs text-[#64748B] leading-relaxed">
+                Confirm that the customer has actually received{' '}
+                <strong className="text-[#1E293B]">
+                  LKR {Number(completeTarget.amount).toFixed(2)}
+                </strong>{' '}
+                for <span className="font-mono">{completeTarget.refundNumber}</span>. This records
+                a manually completed refund and does not process a real bank or card payout.
+              </p>
+
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-[#1E293B] block">
+                  Actual Refund Payout Method (Required)
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRefundMethod('CASH')}
+                    className={`rounded-lg border px-3 py-2 text-xs font-semibold text-left transition-colors ${
+                      selectedRefundMethod === 'CASH'
+                        ? 'border-[#166534] bg-[#DCFCE7]/50 text-[#166534]'
+                        : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    CASH (From Drawer)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRefundMethod('SIMULATED')}
+                    className={`rounded-lg border px-3 py-2 text-xs font-semibold text-left transition-colors ${
+                      selectedRefundMethod === 'SIMULATED'
+                        ? 'border-[#166534] bg-[#DCFCE7]/50 text-[#166534]'
+                        : 'border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    SIMULATED (Card)
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCompleteTarget(null)}
+                  disabled={completing}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={completing || !selectedRefundMethod}
+                  onClick={async () => {
+                    if (!selectedRefundMethod) return;
+                    setCompleting(true);
+                    setError(null);
+                    try {
+                      const completed = await completeRefund(
+                        completeTarget.id,
+                        selectedRefundMethod,
+                      );
+                      setCompleteTarget(null);
+                      setSuccessMsg(
+                        `Refund ${completed.refundNumber} (LKR ${Number(completed.amount).toFixed(2)}, ${selectedRefundMethod}) recorded as Refunded.`,
+                      );
+                      await fetchData();
+                    } catch (err: unknown) {
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : 'Failed to complete refund',
+                      );
+                      setCompleteTarget(null);
+                    } finally {
+                      setCompleting(false);
+                    }
+                  }}
+                  className="bg-[#166534] hover:bg-[#14532D] text-white"
+                >
+                  {completing ? 'Processing...' : 'Complete Refund'}
+                </Button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </RoleGuard>

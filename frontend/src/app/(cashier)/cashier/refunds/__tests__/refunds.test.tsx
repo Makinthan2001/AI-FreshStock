@@ -137,10 +137,14 @@ describe('CashierRefundsPage (/cashier/refunds)', () => {
     expect(refundsApi.completeRefund).not.toHaveBeenCalled();
 
     const confirmBtn = screen.getAllByRole('button', { name: 'Complete Refund' }).pop()!;
+    expect(confirmBtn).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: /CASH \(From Drawer\)/i }));
+    expect(confirmBtn).not.toBeDisabled();
     fireEvent.click(confirmBtn);
 
     await waitFor(() => {
-      expect(refundsApi.completeRefund).toHaveBeenCalledWith('ref-2');
+      expect(refundsApi.completeRefund).toHaveBeenCalledWith('ref-2', 'CASH');
       expect(refundsApi.getRefunds).toHaveBeenCalledTimes(2);
     });
 

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PaymentMethod, PaymentStatus, Prisma, SaleStatus } from '@prisma/client';
+import { PaymentMethod, PaymentStatus, Prisma, RefundStatus, SaleStatus } from '@prisma/client';
 import { PrismaService } from '../../lib/prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { QueryReportDto } from './dto/query-report.dto.js';
@@ -35,28 +35,53 @@ export class ReportsService {
       }
     }
 
-    const sales = await this.prisma.sale.findMany({
-      where,
-      orderBy: { completedAt: 'desc' },
-      include: {
-        items: {
-          include: {
-            product: { select: { id: true, name: true, sku: true } },
-          },
-        },
-        payments: true,
-        cashier: { select: { id: true, username: true, fullName: true } },
-      },
-    });
+    const refundWhere: Prisma.RefundWhereInput = {
+      status: RefundStatus.REFUNDED,
+    };
 
-    let totalRevenue = new Prisma.Decimal(0);
-    let totalCash = new Prisma.Decimal(0);
-    let totalSimulatedCard = new Prisma.Decimal(0);
+    if (query.dateFrom || query.dateTo) {
+      refundWhere.refundedAt = {};
+      if (query.dateFrom) refundWhere.refundedAt.gte = new Date(query.dateFrom);
+      if (query.dateTo) {
+        const toDate = new Date(query.dateTo);
+        toDate.setHours(23, 59, 59, 999);
+        refundWhere.refundedAt.lte = toDate;
+      }
+    }
+
+    const [sales, completedRefundRecords] = await Promise.all([
+      this.prisma.sale.findMany({
+        where,
+        orderBy: { completedAt: 'desc' },
+        include: {
+          items: {
+            include: {
+              product: { select: { id: true, name: true, sku: true } },
+            },
+          },
+          payments: true,
+          cashier: { select: { id: true, username: true, fullName: true } },
+        },
+      }),
+      this.prisma.refund.findMany({
+        where: refundWhere,
+        select: {
+          id: true,
+          amount: true,
+          refundMethod: true,
+          refundedAt: true,
+        },
+      }),
+    ]);
+
+    let grossRevenue = new Prisma.Decimal(0);
+    let grossCash = new Prisma.Decimal(0);
+    let grossSimulatedCard = new Prisma.Decimal(0);
     let totalWeightKg = new Prisma.Decimal(0);
     let totalItemsCount = 0;
 
     for (const sale of sales) {
-      totalRevenue = totalRevenue.add(sale.totalAmount);
+      grossRevenue = grossRevenue.add(sale.totalAmount);
 
       for (const item of sale.items) {
         totalItemsCount += 1;
@@ -66,13 +91,34 @@ export class ReportsService {
       for (const p of sale.payments) {
         if (p.status === PaymentStatus.PAID) {
           if (p.paymentMethod === PaymentMethod.CASH) {
-            totalCash = totalCash.add(p.amount);
+            grossCash = grossCash.add(p.amount);
           } else if (p.paymentMethod === PaymentMethod.SIMULATED) {
-            totalSimulatedCard = totalSimulatedCard.add(p.amount);
+            grossSimulatedCard = grossSimulatedCard.add(p.amount);
           }
         }
       }
     }
+
+    let completedRefunds = new Prisma.Decimal(0);
+    let cashRefunds = new Prisma.Decimal(0);
+    let simulatedCardRefunds = new Prisma.Decimal(0);
+    let unknownMethodRefunds = new Prisma.Decimal(0);
+
+    for (const r of completedRefundRecords) {
+      const amt = new Prisma.Decimal(r.amount);
+      completedRefunds = completedRefunds.add(amt);
+      if (r.refundMethod === PaymentMethod.CASH) {
+        cashRefunds = cashRefunds.add(amt);
+      } else if (r.refundMethod === PaymentMethod.SIMULATED) {
+        simulatedCardRefunds = simulatedCardRefunds.add(amt);
+      } else {
+        unknownMethodRefunds = unknownMethodRefunds.add(amt);
+      }
+    }
+
+    const netRevenue = grossRevenue.sub(completedRefunds);
+    const netCash = grossCash.sub(cashRefunds);
+    const netSimulatedCard = grossSimulatedCard.sub(simulatedCardRefunds);
 
     if (query.format === 'csv') {
       const headers = [
@@ -101,6 +147,14 @@ export class ReportsService {
         ];
       });
 
+      rows.push(
+        ['SUMMARY: Gross Sales', '', '', '', sales.length, grossRevenue.toFixed(2), 'ALL', 'GROSS'],
+        ['SUMMARY: Completed Refunds', '', '', '', completedRefundRecords.length, `-${completedRefunds.toFixed(2)}`, 'ALL', 'REFUNDED'],
+        ['SUMMARY: Net Revenue', '', '', '', sales.length, netRevenue.toFixed(2), 'ALL', 'NET'],
+        ['SUMMARY: Net Cash', '', '', '', '', netCash.toFixed(2), 'CASH', 'NET'],
+        ['SUMMARY: Net Simulated Card', '', '', '', '', netSimulatedCard.toFixed(2), 'SIMULATED', 'NET'],
+      );
+
       const csvData = generateCsv(headers, rows);
 
       await this.auditService.record({
@@ -119,9 +173,20 @@ export class ReportsService {
       isCsv: false,
       summary: {
         totalSalesCount: sales.length,
-        totalRevenue: totalRevenue.toFixed(2),
-        totalCash: totalCash.toFixed(2),
-        totalSimulatedCard: totalSimulatedCard.toFixed(2),
+        completedRefundsCount: completedRefundRecords.length,
+        grossRevenue: grossRevenue.toFixed(2),
+        completedRefunds: completedRefunds.toFixed(2),
+        netRevenue: netRevenue.toFixed(2),
+        grossCash: grossCash.toFixed(2),
+        cashRefunds: cashRefunds.toFixed(2),
+        netCash: netCash.toFixed(2),
+        grossSimulatedCard: grossSimulatedCard.toFixed(2),
+        simulatedCardRefunds: simulatedCardRefunds.toFixed(2),
+        netSimulatedCard: netSimulatedCard.toFixed(2),
+        unknownMethodRefunds: unknownMethodRefunds.toFixed(2),
+        totalRevenue: netRevenue.toFixed(2),
+        totalCash: netCash.toFixed(2),
+        totalSimulatedCard: netSimulatedCard.toFixed(2),
         totalItemsCount,
         totalWeightKg: totalWeightKg.toFixed(3),
       },
