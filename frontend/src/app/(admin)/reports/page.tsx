@@ -133,13 +133,7 @@ export default function ReportsPage() {
         }
       />
 
-      {/* CSV Security Notice */}
-      <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-800">
-        <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
-        <span>
-          <strong>CWE-1236 Formula Injection Defense Active:</strong> All CSV exports are RFC 4180 compliant and safely prefix potential formula triggers (=, +, -, @, \t, \r) with an apostrophe.
-        </span>
-      </div>
+     
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800 flex items-center justify-between">

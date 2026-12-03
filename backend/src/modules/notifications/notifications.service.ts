@@ -153,6 +153,7 @@ export class NotificationsService {
     return {
       items,
       unreadCount,
+      supportedTypes: Object.values(NotificationType),
       meta: {
         page,
         limit,

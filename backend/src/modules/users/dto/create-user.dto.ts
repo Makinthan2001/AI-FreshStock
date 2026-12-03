@@ -17,7 +17,7 @@ export class CreateUserDto {
 
   @IsString()
   @IsNotEmpty({ message: 'Password is required' })
-  @MinLength(12, { message: 'Password must be at least 12 characters long' })
+  @MinLength(8, { message: 'Password must be at least 8 characters long' })
   @MaxLength(128, { message: 'Password cannot exceed 128 characters' })
   password!: string;
 

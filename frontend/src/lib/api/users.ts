@@ -13,7 +13,8 @@ export interface StaffUser {
 }
 
 export interface UsersListResponse {
-  items: StaffUser[];
+  users: StaffUser[];
+  items?: StaffUser[];
   total: number;
   page: number;
   limit: number;

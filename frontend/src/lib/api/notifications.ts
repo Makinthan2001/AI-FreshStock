@@ -11,6 +11,7 @@ export interface NotificationsFilterParams {
 export interface NotificationsListResponse {
   items: Notification[];
   unreadCount: number;
+  supportedTypes?: NotificationType[];
   meta: {
     total: number;
     page: number;

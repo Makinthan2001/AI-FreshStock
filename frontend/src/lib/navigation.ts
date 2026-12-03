@@ -40,15 +40,12 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
 
 export const WEIGHER_NAV_ITEMS: NavItem[] = [
   { title: 'Weighing Station', href: '/weighing', iconName: 'Scale', section: 'operations' },
-  { title: 'Generate Label', href: '/weighing', iconName: 'QrCode', section: 'operations' },
   { title: 'Label History', href: '/labels', iconName: 'History', section: 'operations' },
   { title: 'My Activity', href: '/weigher/activity', iconName: 'Activity', section: 'operations' },
 ];
 
 export const CASHIER_NAV_ITEMS: NavItem[] = [
   { title: 'POS Checkout', href: '/pos', iconName: 'CreditCard', section: 'operations' },
-  { title: 'Scan QR Label', href: '/pos', iconName: 'QrCode', section: 'operations' },
-  { title: 'Cart and Payment', href: '/pos', iconName: 'ShoppingBag', section: 'operations' },
   { title: 'Receipts', href: '/receipts', iconName: 'Receipt', section: 'operations' },
   { title: 'My Sales', href: '/sales', iconName: 'BarChart3', section: 'operations' },
   { title: 'Shift Summary', href: '/shift', iconName: 'Clock', section: 'operations' },

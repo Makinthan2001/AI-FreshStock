@@ -26,11 +26,10 @@ describe('Role-Based Navigation Specifications (Chapter 16)', () => {
       const cashierTitles = cashierItems.map((i) => i.title);
 
       expect(cashierTitles).toContain('POS Checkout');
-      expect(cashierTitles).toContain('Scan QR Label');
-      expect(cashierTitles).toContain('Cart and Payment');
       expect(cashierTitles).toContain('Receipts');
       expect(cashierTitles).toContain('My Sales');
       expect(cashierTitles).toContain('Shift Summary');
+      expect(cashierTitles).toHaveLength(4);
 
       expect(cashierTitles).not.toContain('User Management');
       expect(cashierTitles).not.toContain('Audit Logs');
@@ -50,9 +49,9 @@ describe('Role-Based Navigation Specifications (Chapter 16)', () => {
       const weigherTitles = weigherItems.map((i) => i.title);
 
       expect(weigherTitles).toContain('Weighing Station');
-      expect(weigherTitles).toContain('Generate Label');
       expect(weigherTitles).toContain('Label History');
       expect(weigherTitles).toContain('My Activity');
+      expect(weigherTitles).toHaveLength(3);
 
       expect(weigherTitles).not.toContain('User Management');
       expect(weigherTitles).not.toContain('Audit Logs');

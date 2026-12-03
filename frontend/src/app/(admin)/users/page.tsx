@@ -15,6 +15,8 @@ import {
   X,
   UserCheck,
   UserX,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   createUser,
@@ -40,6 +42,7 @@ export default function UserManagementPage() {
   const [newFullName, setNewFullName] = useState('');
   const [newRole, setNewRole] = useState<Role>('CASHIER');
   const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // Edit Modal
@@ -47,6 +50,7 @@ export default function UserManagementPage() {
   const [editFullName, setEditFullName] = useState('');
   const [editRole, setEditRole] = useState<Role>('CASHIER');
   const [editPassword, setEditPassword] = useState('');
+  const [showEditPassword, setShowEditPassword] = useState(false);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -57,7 +61,7 @@ export default function UserManagementPage() {
         isActive: statusFilter === 'ALL' ? undefined : statusFilter === 'ACTIVE',
         limit: 100,
       });
-      setUsers(res.items || []);
+      setUsers(res.users ?? res.items ?? []);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load staff accounts');
     } finally {
@@ -343,16 +347,26 @@ export default function UserManagementPage() {
                 </select>
               </div>
               <div>
-                <label className="font-medium block mb-1">Temporary Password (min 12 chars)</label>
-                <input
-                  type="password"
-                  required
-                  minLength={12}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2"
-                  placeholder="Minimum 12 characters"
-                />
+                <label className="font-medium block mb-1">Temporary Password (min 8 chars)</label>
+                <div className="relative">
+                  <input
+                    type={showNewPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 pr-10"
+                    placeholder="Minimum 8 characters"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((v) => !v)}
+                    aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                    className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+                  >
+                    {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2 border-t">
@@ -399,15 +413,25 @@ export default function UserManagementPage() {
                 </select>
               </div>
               <div>
-                <label className="font-medium block mb-1">Reset Password (Optional, min 12 chars)</label>
-                <input
-                  type="password"
-                  minLength={12}
-                  value={editPassword}
-                  onChange={(e) => setEditPassword(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2"
-                  placeholder="Leave blank to keep current password"
-                />
+                <label className="font-medium block mb-1">Reset Password (Optional, min 8 chars)</label>
+                <div className="relative">
+                  <input
+                    type={showEditPassword ? 'text' : 'password'}
+                    minLength={8}
+                    value={editPassword}
+                    onChange={(e) => setEditPassword(e.target.value)}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 pr-10"
+                    placeholder="Leave blank to keep current password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEditPassword((v) => !v)}
+                    aria-label={showEditPassword ? 'Hide password' : 'Show password'}
+                    className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+                  >
+                    {showEditPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2 border-t">

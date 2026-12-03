@@ -39,6 +39,7 @@ import {
 import { useAuth } from '../../lib/auth/auth-context';
 import { getNavItemsForRole, NavItem } from '../../lib/navigation';
 import { Button } from '../ui/button';
+import { NotificationBell } from './NotificationBell';
 
 const ICON_MAP: Record<string, LucideIcon> = {
   LayoutDashboard,
@@ -153,7 +154,7 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
                   collapsed
                     ? 'justify-center w-11 h-11 mx-auto'
                     : isTouch
-                    ? 'px-3.5 py-3 text-base min-h-[48px] gap-3'
+                    ? 'px-3 py-2.5 text-sm min-h-[42px] gap-3'
                     : 'px-3 py-2 text-sm min-h-[38px] gap-3'
                 } ${
                   isActive
@@ -163,7 +164,7 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
               >
                 <Icon
                   className={`${
-                    isTouch || collapsed ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'
+                    collapsed ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'
                   }`}
                 />
 
@@ -234,15 +235,7 @@ export function AppShell({ children, variant = 'standard' }: AppShellProps) {
 
         {/* Notifications, User Info & Logout */}
         <div className="flex items-center gap-2 sm:gap-3">
-          {role === 'ADMIN' && (
-            <Link
-              href="/notifications"
-              aria-label="Notifications"
-              className="p-2 rounded-xl text-[#64748B] hover:text-[#166534] hover:bg-[#F0FDF4] transition-colors"
-            >
-              <Bell className="w-4 h-4" />
-            </Link>
-          )}
+          {role === 'ADMIN' && <NotificationBell />}
 
           {user && (
             <div className="hidden sm:flex flex-col text-right pr-2 border-r border-[#E2E8F0]">

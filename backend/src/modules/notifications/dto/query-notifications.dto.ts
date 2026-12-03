@@ -16,15 +16,21 @@ export class QueryNotificationsDto {
   limit?: number = 20;
 
   @IsOptional()
-  @Transform(({ value }) => {
-    if (value === 'true' || value === true) return true;
-    if (value === 'false' || value === false) return false;
+  @Transform(({ obj, key }) => {
+    const raw = obj?.[key];
+    if (raw === 'true' || raw === true) return true;
+    if (raw === 'false' || raw === false) return false;
     return undefined;
   })
   @IsBoolean()
   isRead?: boolean;
 
   @IsOptional()
+  @Transform(({ obj, key }) => {
+    const raw = obj?.[key];
+    if (raw === '' || raw === null || raw === undefined) return undefined;
+    return raw;
+  })
   @IsEnum(NotificationType)
   type?: NotificationType;
 }

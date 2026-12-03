@@ -21,7 +21,7 @@ export class UpdateUserDto {
 
   @IsString()
   @IsOptional()
-  @MinLength(12, { message: 'Password must be at least 12 characters long' })
+  @MinLength(8, { message: 'Password must be at least 8 characters long' })
   @MaxLength(128)
   password?: string;
 }
