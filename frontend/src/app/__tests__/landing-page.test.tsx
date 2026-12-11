@@ -61,6 +61,12 @@ describe('AI FreshStock Landing Page', () => {
       screen.queryByText('Explore the Operations Workspace'),
     ).not.toBeInTheDocument();
 
+    // Hero section uses /hero.png as CSS background image (not a separate <img> element)
+    const heroSection = screen.getByTestId('hero-section');
+    expect(heroSection).toHaveStyle({ backgroundImage: "url('/hero.png')" });
+    expect(heroSection.className).toContain('bg-cover');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+
     // Final CTA
     expect(screen.getByText('Take Control of Your Fresh Inventory.')).toBeInTheDocument();
   });

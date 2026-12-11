@@ -34,23 +34,24 @@ describe('LoginPage Form Component', () => {
     });
   });
 
-  it('renders clean branding, login form, show/hide toggle, and no demo credentials', () => {
+  it('renders clean branding, login form, side vegetable image, show/hide toggle, and no demo credentials', () => {
     render(<LoginPage />);
 
-    expect(
-      screen.getByRole('heading', { name: /Welcome Back to AI FreshStock/i }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText('Smart Inventory Management')).not.toBeInTheDocument();
-    expect(screen.queryByText('AI-Powered Demand Forecasting')).not.toBeInTheDocument();
-    expect(screen.queryByText('Intelligent Replenishment')).not.toBeInTheDocument();
-    expect(screen.queryByText('Back to Home')).not.toBeInTheDocument();
+    expect(screen.getByText('AI FreshStock')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Welcome Back$/i })).toBeInTheDocument();
+    expect(screen.getByText('Sign in to continue to your dashboard.')).toBeInTheDocument();
+    expect(screen.getByText('Freshness Meets Intelligence')).toBeInTheDocument();
+
+    const sideImg = screen.getByRole('img', { name: /AI FreshStock fresh vegetables/i });
+    expect(sideImg).toBeInTheDocument();
+    expect(sideImg.getAttribute('src')).toContain('hero.png');
+
+    const loginContainer = screen.getByTestId('login-page-container');
+    expect(loginContainer.style.backgroundImage).toBe('');
 
     const homeLogoLinks = screen.getAllByRole('link', { name: /Back to AI FreshStock home/i });
     expect(homeLogoLinks.length).toBeGreaterThanOrEqual(1);
     homeLogoLinks.forEach((link) => expect(link).toHaveAttribute('href', '/'));
-
-    expect(screen.getByRole('heading', { name: /^Welcome Back$/i })).toBeInTheDocument();
-    expect(screen.getByText('Sign in to continue to your dashboard.')).toBeInTheDocument();
 
     expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
